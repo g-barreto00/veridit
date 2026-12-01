@@ -4,3 +4,4 @@ dist/
 .env
 coverage/
 docs/telas-implementadas/erro.png
+.DS_Store

@@ -4,6 +4,7 @@ import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { RotaPrivada } from './componentes/comuns';
 import { AcompanharRegistro } from './paginas/acompanhar-registro';
 import { CriarConta, Entrar, VerificarEmail } from './paginas/acesso';
+import { DetalhesRegistro } from './paginas/detalhes-registro';
 import { MeusRegistros, NovoRegistro } from './paginas/registros';
 import { SessaoCaptura } from './paginas/sessao-captura';
 import { ProvedorSessao } from './sessao';
@@ -20,6 +21,7 @@ createRoot(document.getElementById('raiz')!).render(
           <Route path="/registros" element={<RotaPrivada><MeusRegistros /></RotaPrivada>} />
           <Route path="/registros/novo" element={<RotaPrivada><NovoRegistro /></RotaPrivada>} />
           <Route path="/registros/:id/sessao" element={<RotaPrivada semCabecalho><SessaoCaptura /></RotaPrivada>} />
+          <Route path="/registros/:id/detalhes" element={<RotaPrivada><DetalhesRegistro /></RotaPrivada>} />
           <Route path="/registros/:id" element={<RotaPrivada><AcompanharRegistro /></RotaPrivada>} />
           <Route path="*" element={<Navigate to="/registros" replace />} />
         </Routes>

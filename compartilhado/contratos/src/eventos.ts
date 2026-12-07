@@ -114,7 +114,7 @@ export type SelagemFalhou = Envelope<
   }
 >;
 
-// ---- Registros → Notificações (sprint 2: REQ10 / REQ11-B) ---------------------
+// ---- Registros → Notificações (REQ10 / REQ11-B) -----------------------------------
 
 export type RegistroConcluido = Envelope<
   'RegistroConcluido',
@@ -123,6 +123,10 @@ export type RegistroConcluido = Envelope<
     usuarioId: string;
     tipo: TipoRegistro;
     titulo: string;
+    url: string;
+    quantidadeImagens: number;
+    quantidadeVideos: number;
+    hashManifesto: string;
     concluidoEm: string;
   }
 >;

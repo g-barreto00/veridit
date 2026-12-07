@@ -1,5 +1,5 @@
 import nodemailer, { type Transporter } from 'nodemailer';
-import type { Email, EnviadorEmail } from './portas';
+import type { Email, EnviadorEmail } from '../portas';
 
 export class EnviadorSmtp implements EnviadorEmail {
   private readonly transporte: Transporter;

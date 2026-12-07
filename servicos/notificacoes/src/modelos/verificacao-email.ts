@@ -1,8 +1,6 @@
 import type { UsuarioCadastrado } from '@veridit/contratos';
 import type { Email, ModeloEmail } from '../portas';
-
-const escapar = (s: string) =>
-  s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
+import { escapar } from './escapar';
 
 /** E-mail de confirmação de cadastro (ADR-0005: verificação de e-mail). */
 export class ModeloVerificacaoEmail implements ModeloEmail<UsuarioCadastrado> {

@@ -1,7 +1,10 @@
-import type { UsuarioCadastrado } from '@veridit/contratos';
+import type { RegistroConcluido, UsuarioCadastrado } from '@veridit/contratos';
 import { ConsumidorEventos, GuardaSemEstado, conectarBroker, registradorConsole } from '@veridit/mensageria';
 import { env } from '@veridit/plataforma';
-import { EnviadorSmtp } from './enviador-smtp';
+import { NotificarRegistroConcluido } from './aplicacao/notificar-registro-concluido';
+import { DiretorioIdentidadeHttp } from './infra/diretorio-identidade-http';
+import { EnviadorSmtp } from './infra/enviador-smtp';
+import { ModeloRegistroConcluido } from './modelos/registro-concluido';
 import { ModeloVerificacaoEmail } from './modelos/verificacao-email';
 
 /**
@@ -10,8 +13,15 @@ import { ModeloVerificacaoEmail } from './modelos/verificacao-email';
  * reentrega, o pior efeito é um e-mail repetido.
  */
 async function iniciar() {
+  const urlWeb = env('URL_WEB');
   const enviador = new EnviadorSmtp(env('SMTP_URL'), env('EMAIL_REMETENTE', 'Veridit <nao-responda@veridit.local>'));
-  const verificacao = new ModeloVerificacaoEmail(env('URL_WEB'));
+  const verificacao = new ModeloVerificacaoEmail(urlWeb);
+  const registroConcluido = new NotificarRegistroConcluido(
+    new DiretorioIdentidadeHttp(env('URL_IDENTIDADE')),
+    new ModeloRegistroConcluido(urlWeb),
+    enviador,
+    registradorConsole,
+  );
 
   const consumidor = new ConsumidorEventos(conectarBroker(env('AMQP_URL')), {
     fila: 'notificacoes',
@@ -20,6 +30,10 @@ async function iniciar() {
       UsuarioCadastrado: async (evento: UsuarioCadastrado) => {
         await enviador.enviar(verificacao.montar(evento));
         registradorConsole.info('e-mail de verificação enviado', { usuarioId: evento.dados.usuarioId });
+      },
+      // REQ10 (vídeo) e REQ11-B (captura de tela)
+      RegistroConcluido: async (evento: RegistroConcluido) => {
+        await registroConcluido.executar(evento);
       },
     },
   });

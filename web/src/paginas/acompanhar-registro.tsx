@@ -1,6 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { Check, Coins, Loader2, Mail, ShieldCheck, X } from 'lucide-react';
+import { Archive, Check, Coins, Loader2, Mail, ShieldCheck, X } from 'lucide-react';
 import { api, type ItemRegistro } from '../api/cliente';
 import { Status, dataHora } from '../componentes/comuns';
 import { useSessao } from '../sessao';
@@ -91,7 +91,7 @@ export function AcompanharRegistro() {
                 : 'A captura foi concluída. Estamos protegendo os arquivos antes de liberar o download.'}
           </p>
         </div>
-        <span className="etiqueta-req">REQ11 · ADR-0004</span>
+        <span className="etiqueta-req">REQ11 · REQ11-B · ADR-0004</span>
       </div>
 
       <div className="grade-lateral">
@@ -121,7 +121,11 @@ export function AcompanharRegistro() {
                 'Solicitando à Autoridade de Carimbo do Tempo…',
               )}
             />
-            <Etapa estado="pendente" nome="Relatório e pacote .zip" desc="Disponível na próxima versão (REQ14, REQ15)" />
+            <Etapa
+              estado={concluido ? 'feita' : falhou ? 'falha' : 'pendente'}
+              nome="Pacote .zip disponível"
+              desc={concluido ? <Link to={`/registros/${id}/detalhes`}>Ver detalhes e baixar</Link> : 'Liberado após a selagem'}
+            />
           </ol>
         </section>
 
@@ -140,8 +144,16 @@ export function AcompanharRegistro() {
           {!falhou && (
             <div className="cartao">
               <h3><Mail size={20} /> E-mail de conclusão</h3>
-              <p>O aviso por e-mail em {usuario?.email} (REQ10/REQ11-B) chega na próxima versão.</p>
-              <Link to="/registros" className="botao secundario">Ver meus registros</Link>
+              <p>
+                {concluido
+                  ? `Enviamos o aviso de conclusão para ${usuario?.email}.`
+                  : `Quando a selagem terminar, você recebe um aviso em ${usuario?.email}.`}
+              </p>
+              {concluido ? (
+                <Link to={`/registros/${id}/detalhes`} className="botao primario"><Archive size={18} /> Ver detalhes e baixar</Link>
+              ) : (
+                <Link to="/registros" className="botao secundario">Ver meus registros</Link>
+              )}
             </div>
           )}
           <div className="cartao">

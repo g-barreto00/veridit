@@ -112,7 +112,13 @@ export function MeusRegistros() {
                 <td><Status status={r.status} /></td>
                 <td style={{ textAlign: 'right' }}>
                   <Link
-                    to={EM_ANDAMENTO.includes(r.status) ? `/registros/${r.id}/sessao` : `/registros/${r.id}`}
+                    to={
+                      EM_ANDAMENTO.includes(r.status)
+                        ? `/registros/${r.id}/sessao`
+                        : r.status === 'SELANDO'
+                          ? `/registros/${r.id}`
+                          : `/registros/${r.id}/detalhes`
+                    }
                     style={{ color: 'var(--marinho)', display: 'inline-flex', gap: 6, alignItems: 'center' }}
                   >
                     {EM_ANDAMENTO.includes(r.status) ? 'Abrir sessão' : 'Ver detalhes'} <ArrowRight size={16} />

@@ -1,3 +1,4 @@
+import type { Writable } from 'node:stream';
 import type { CapturaConcluida, Envelope } from '@veridit/contratos';
 
 /** Portas do serviço de Evidências (C13 Selagem, C14 Repositório). */
@@ -99,4 +100,15 @@ export interface RegistradorEventos {
 
 export interface Relogio {
   agora(): Date;
+}
+
+export interface EntradaPacote {
+  /** Caminho dentro do .zip. */
+  nome: string;
+  ler(): Promise<Buffer>;
+}
+
+/** Formato do pacote para download (REQ15). Hoje .zip; o caso de uso não conhece a biblioteca. */
+export interface EmpacotadorZip {
+  empacotar(entradas: EntradaPacote[], destino: Writable): Promise<void>;
 }

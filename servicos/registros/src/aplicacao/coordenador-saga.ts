@@ -99,12 +99,22 @@ export class CoordenadorSaga {
       hashManifesto: e.dados.hashManifesto,
     });
     await this.registros.salvar(tx, r);
-    // Notificações usa este evento na sprint 2 (REQ10 / REQ11-B).
+    // Notificações envia o e-mail de conclusão a partir deste evento (REQ10 / REQ11-B).
     await this.eventos.registrar(
       tx,
       criarEvento(
         'RegistroConcluido',
-        { registroId: r.id, usuarioId: r.usuarioId, tipo: r.estado.tipo, titulo: r.estado.titulo, concluidoEm: agora.toISOString() },
+        {
+          registroId: r.id,
+          usuarioId: r.usuarioId,
+          tipo: r.estado.tipo,
+          titulo: r.estado.titulo,
+          url: r.estado.url,
+          quantidadeImagens: e.dados.quantidadeImagens,
+          quantidadeVideos: e.dados.quantidadeVideos,
+          hashManifesto: e.dados.hashManifesto,
+          concluidoEm: agora.toISOString(),
+        },
         { correlationId: r.id, origem: 'registros' },
       ),
     );

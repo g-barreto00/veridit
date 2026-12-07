@@ -172,6 +172,30 @@ verificar('outro usuário não vê a evidência', (await api('GET', `/api/eviden
 const lista = (await api('GET', '/api/registros?status=concluido', { token })).corpo;
 verificar('listagem mostra o registro concluído com 2 imagens', lista.itens?.[0]?.quantidadeImagens === 2);
 
+console.log('REQ15 — pacote .zip');
+const zip = await fetch(`${GW}/api/evidencias/${id}/pacote.zip`, { headers: { authorization: `Bearer ${token}` } });
+const bytes = Buffer.from(await zip.arrayBuffer());
+verificar('download do .zip', zip.status === 200 && zip.headers.get('content-type') === 'application/zip', `${zip.status}, ${bytes.length} bytes`);
+verificar('arquivo é um zip', bytes.subarray(0, 2).toString() === 'PK');
+const nomes = ['manifesto.json', 'manifesto.sig', 'manifesto.tsr', 'chave-publica.pem', 'VERIFICACAO.txt', ...(ev.corpo.arquivos ?? []).map((a) => a.nome)];
+verificar('zip contém arquivos, manifesto, assinatura, carimbo e instruções', nomes.every((n) => bytes.includes(Buffer.from(n))), `${nomes.length} itens`);
+const zipOutro = await fetch(`${GW}/api/evidencias/${id}/pacote.zip`, { headers: { authorization: `Bearer ${outro}` } });
+verificar('outro usuário não baixa o .zip', zipOutro.status === 404);
+verificar('zip sem token', (await fetch(`${GW}/api/evidencias/${id}/pacote.zip`)).status === 401);
+
+console.log('REQ11-B — e-mail de conclusão');
+let emailConclusao;
+for (let i = 0; i < 40 && !emailConclusao; i++) {
+  const busca = await (await fetch(`${MAILPIT}/api/v1/search?query=${encodeURIComponent(`subject:"Captura de tela concluída" ${id}`)}`)).json();
+  emailConclusao = busca.messages?.[0];
+  if (!emailConclusao) await esperar(500);
+}
+verificar('e-mail "Captura de tela concluída" recebido', !!emailConclusao, emailConclusao?.Subject);
+if (emailConclusao) {
+  const msg = await (await fetch(`${MAILPIT}/api/v1/message/${emailConclusao.ID}`)).json();
+  verificar('e-mail traz o hash do manifesto e o link dos detalhes', msg.Text.includes(ev.corpo.hashManifesto) && msg.Text.includes(`/registros/${id}/detalhes`));
+}
+
 console.log(falhas ? `\n${falhas} cenário(s) falharam.` : '\nTodos os cenários passaram.');
 console.log(`registroId=${id}`);
 process.exit(falhas ? 1 : 0);

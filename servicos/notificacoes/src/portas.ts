@@ -10,10 +10,23 @@ export interface EnviadorEmail {
   enviar(email: Email): Promise<void>;
 }
 
+export interface Contato {
+  nome: string;
+  email: string;
+}
+
 /**
  * Cada modelo de e-mail sabe montar a mensagem de um tipo de evento (SOLID: aberto/fechado).
- * Na sprint 2 entram os modelos de PagamentoConfirmado (REQ07) e RegistroConcluido (REQ10/REQ11-B).
+ * Eventos que não trazem o e-mail (ex.: RegistroConcluido) recebem o contato do destinatário.
  */
-export interface ModeloEmail<E> {
-  montar(evento: E): Email;
+export interface ModeloEmail<E, C = void> {
+  montar(evento: E, contato: C): Email;
+}
+
+/**
+ * Contato do usuário, que pertence ao serviço de Identidade (ADR-0010: sem acesso ao banco de
+ * outro serviço). `undefined` quando o usuário não existe; erro quando o serviço está indisponível.
+ */
+export interface DiretorioUsuarios {
+  contato(usuarioId: string): Promise<Contato | undefined>;
 }

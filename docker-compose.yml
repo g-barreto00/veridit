@@ -207,6 +207,7 @@ services:
       AMQP_URL: amqp://veridit:veridit_dev@rabbitmq:5672
       SMTP_URL: smtp://mailpit:1025
       URL_WEB: http://localhost:5173
+      URL_IDENTIDADE: http://identidade:3001
     depends_on:
       rabbitmq: { condition: service_healthy }
     networks: [rede-interna]

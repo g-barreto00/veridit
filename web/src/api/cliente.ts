@@ -85,6 +85,28 @@ class ClienteApi {
     }
   }
 
+  /**
+   * Download autenticado (REQ14, REQ15). O token só existe em memória, então um link comum
+   * não serviria: baixa com o cabeçalho Authorization e entrega o arquivo ao navegador.
+   */
+  async baixar(caminho: string, nomePadrao: string) {
+    const obter = () =>
+      fetch(caminho, { credentials: 'same-origin', headers: this.tokenAcesso ? { authorization: `Bearer ${this.tokenAcesso}` } : {} });
+    let r = await obter();
+    if (r.status === 401 && (await this.renovar())) r = await obter();
+    if (!r.ok) {
+      const json = await r.json().catch(() => ({}));
+      throw new ErroApi(r.status, json.mensagem ?? 'Não foi possível baixar o arquivo.');
+    }
+    const nome = /filename="([^"]+)"/.exec(r.headers.get('content-disposition') ?? '')?.[1] ?? nomePadrao;
+    const url = URL.createObjectURL(await r.blob());
+    const a = Object.assign(document.createElement('a'), { href: url, download: nome });
+    document.body.append(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 10_000);
+  }
+
   publico<T = any>(metodo: string, caminho: string, corpo?: unknown): Promise<T> {
     return this.bruto(metodo, caminho, corpo);
   }
@@ -144,4 +166,31 @@ export interface ListaRegistros {
 export interface Saldo {
   disponivel: number;
   reservado: number;
+}
+
+/** Resultado da verificação da evidência selada (GET /api/evidencias/:id). */
+export interface Evidencia {
+  registroId: string;
+  hashManifesto: string;
+  seladaEm: string;
+  assinatura: { algoritmo: string; chave: string };
+  carimbo: { autoridade: string; horario: string };
+  quantidadeImagens: number;
+  quantidadeVideos: number;
+  arquivos: {
+    nome: string;
+    tipo: 'IMAGEM' | 'VIDEO' | 'METADADOS';
+    tamanhoBytes: number;
+    sha256: string;
+    capturadoEm: string;
+    url: string;
+    integro: boolean;
+  }[];
+  verificacao: {
+    valida: boolean;
+    arquivosIntegros: boolean;
+    manifestoIntegro: boolean;
+    assinaturaValida: boolean;
+    carimboConfere: boolean;
+  };
 }

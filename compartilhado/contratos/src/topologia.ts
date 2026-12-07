@@ -25,5 +25,5 @@ export const FILAS: Record<string, TipoEvento[]> = {
   registros: ['SessaoIniciada', 'CapturaConcluida', 'CapturaFalhou', 'EvidenciaSelada', 'SelagemFalhou'],
   creditos: ['UsuarioCadastrado', 'PagamentoConfirmado'],
   evidencias: ['CapturaConcluida'],
-  notificacoes: ['UsuarioCadastrado'],
+  notificacoes: ['UsuarioCadastrado', 'RegistroConcluido'],
 };

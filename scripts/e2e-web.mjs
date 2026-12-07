@@ -1,7 +1,7 @@
 /**
  * Teste da interface em navegador real (Playwright), percorrendo o fluxo como um usuário:
  * criar conta → confirmar e-mail → entrar → novo registro → sessão interativa → capturar →
- * concluir → selagem → meus registros → sair. Salva uma captura de cada tela.
+ * concluir → selagem → detalhes e .zip → meus registros → sair. Salva uma captura de cada tela.
  *
  * Roda dentro da imagem do navegador, na rede interna:  ./scripts/e2e-web.sh
  */
@@ -126,13 +126,28 @@ try {
   await pagina.getByText('Evidência selada').waitFor({ timeout: 60_000 });
   await pagina.getByText('Hashes, assinatura e carimbo conferidos').waitFor({ timeout: 15_000 });
   ok('evidência selada e verificada', true);
-  ok('carimbo do FreeTSA exibido', await pagina.getByText('freetsa.org').isVisible());
+  ok('autoridade do carimbo exibida', await pagina.getByText(/freetsa|digicert|sectigo|ssl\.com/i).first().isVisible());
   await pagina.getByText('4 créditos').waitFor({ timeout: 20_000 });
   ok('crédito consumido (cabeçalho mostra 4)', true);
   await foto('12-selada');
 
+  console.log('Tela 13 — detalhes do registro (REQ13) e pacote .zip (REQ15)');
+  await pagina.getByRole('link', { name: 'Ver detalhes e baixar' }).first().click();
+  await pagina.waitForURL(/\/registros\/[0-9a-f-]{36}\/detalhes$/);
+  await pagina.getByText('Evidência íntegra').waitFor({ timeout: 15_000 });
+  for (const campo of ['Protocolo (id do registro)', 'Usuário responsável', 'Data/hora de início', 'Data/hora de fim', 'Tipos de dados registrados', 'Informações dos dados']) {
+    ok(`detalhes mostram "${campo}"`, await pagina.getByText(campo, { exact: true }).isVisible());
+  }
+  ok('detalhes mostram 2 imagens', await pagina.getByText('2 imagens').isVisible());
+  const [download] = await Promise.all([
+    pagina.waitForEvent('download', { timeout: 30_000 }),
+    pagina.getByRole('button', { name: 'Baixar pacote .zip' }).first().click(),
+  ]);
+  ok('download do pacote .zip', /^veridit-[0-9a-f-]{36}\.zip$/.test(download.suggestedFilename()), download.suggestedFilename());
+  await foto('13-detalhes-registro');
+
   console.log('Tela 05 — listagem (REQ12) e saída (REQ04)');
-  await pagina.getByRole('link', { name: 'Ver meus registros' }).click();
+  await pagina.getByRole('link', { name: 'Meus registros' }).first().click();
   await pagina.getByText('Publicação de teste pela interface').waitFor();
   ok('registro concluído na listagem', await pagina.locator('tr', { hasText: 'Publicação de teste' }).getByText('Concluído').isVisible());
   await foto('05-meus-registros');

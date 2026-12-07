@@ -1,4 +1,4 @@
-import { Body, Controller, Get, HttpCode, Inject, Post, Req, Res, UnauthorizedException } from '@nestjs/common';
+import { Body, Controller, Get, HttpCode, Inject, NotFoundException, Param, Post, Req, Res, UnauthorizedException } from '@nestjs/common';
 import type { Request, Response } from 'express';
 import type { AutenticarUsuario } from '../aplicacao/autenticar-usuario';
 import type { CadastrarUsuario } from '../aplicacao/cadastrar-usuario';
@@ -99,6 +99,23 @@ export class UsuariosControlador {
     const usuario = await this.casos.consultar.executar(usuarioAutenticado(req));
     if (!usuario) throw new UnauthorizedException('Usuário não encontrado');
     return usuario;
+  }
+}
+
+/**
+ * Rotas internas, chamadas por outros serviços na rede interna (como /interno/reservas no
+ * Créditos). O gateway só repassa /api/*, então não são acessíveis de fora.
+ */
+@Controller('interno/usuarios')
+export class InternoUsuariosControlador {
+  constructor(@Inject(CASOS_DE_USO) private readonly casos: CasosDeUso) {}
+
+  /** Contato do usuário para os e-mails do Notificações (REQ10 / REQ11-B). */
+  @Get(':id/contato')
+  async contato(@Param('id') id: string) {
+    const u = /^[0-9a-f-]{36}$/i.test(id) ? await this.casos.consultar.executar(id) : undefined;
+    if (!u) throw new NotFoundException('Usuário não encontrado');
+    return { id: u.id, nome: u.nome, email: u.email };
   }
 }
 

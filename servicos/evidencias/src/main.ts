@@ -8,10 +8,11 @@ import {
   NotFoundException,
   Param,
   Req,
+  Res,
   UnauthorizedException,
 } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
-import type { Request } from 'express';
+import type { Request, Response } from 'express';
 import { MAX_TENTATIVAS, type CapturaConcluida } from '@veridit/contratos';
 import {
   ConsumidorEventos,
@@ -24,11 +25,13 @@ import {
   registradorConsole as log,
 } from '@veridit/mensageria';
 import { criarPool, env, envNumero, migrar } from '@veridit/plataforma';
+import { GerarPacoteZip } from './aplicacao/gerar-pacote-zip';
 import { SelarEvidencia } from './aplicacao/selar-evidencia';
 import { VerificarEvidencia } from './aplicacao/verificar-evidencia';
 import { FalhaDefinitiva } from './dominio/erros';
 import { ArmazenamentoS3, AssinadorKms, VerificadorOrigemHmac, criarKms, criarS3 } from './infra/adaptadores';
 import { CarimboRfc3161 } from './infra/carimbo-rfc3161';
+import { EmpacotadorArchiver } from './infra/empacotador-archiver';
 import {
   RegistradorEventosOutbox,
   RegistroCustodiaPg,
@@ -40,17 +43,43 @@ import {
 const CASOS = Symbol('CASOS');
 
 /** Exposto pelo gateway em /api/evidencias/* (cada usuário só vê as próprias evidências). */
+function usuarioAutenticado(req: Request): string {
+  const usuario = req.header('x-usuario-id');
+  if (!usuario) throw new UnauthorizedException('Não autenticado');
+  return usuario;
+}
+
+interface Casos {
+  verificar: VerificarEvidencia;
+  pacote: GerarPacoteZip;
+}
+
 @Controller('evidencias')
 class EvidenciasControlador {
-  constructor(@Inject(CASOS) private readonly casos: { verificar: VerificarEvidencia }) {}
+  constructor(@Inject(CASOS) private readonly casos: Casos) {}
 
   @Get(':registroId')
   async verificar(@Req() req: Request, @Param('registroId') registroId: string) {
-    const usuario = req.header('x-usuario-id');
-    if (!usuario) throw new UnauthorizedException('Não autenticado');
-    const r = await this.casos.verificar.executar(usuario, registroId);
+    const r = await this.casos.verificar.executar(usuarioAutenticado(req), registroId);
     if (!r) throw new NotFoundException('Evidência não encontrada');
     return r;
+  }
+
+  /** REQ15 — download do pacote selado em .zip. */
+  @Get(':registroId/pacote.zip')
+  async pacote(@Req() req: Request, @Res() res: Response, @Param('registroId') registroId: string) {
+    const pacote = await this.casos.pacote.executar(usuarioAutenticado(req), registroId);
+    if (!pacote) throw new NotFoundException('Evidência não encontrada');
+    res.setHeader('content-type', 'application/zip');
+    res.setHeader('content-disposition', `attachment; filename="${pacote.nomeArquivo}"`);
+    res.setHeader('cache-control', 'no-store');
+    try {
+      await pacote.escrever(res);
+    } catch (erro) {
+      // Os cabeçalhos já foram enviados: corta a conexão para o download não terminar "válido".
+      log.error('falha ao gerar o pacote .zip', { registroId, erro: String(erro) });
+      res.destroy(erro instanceof Error ? erro : undefined);
+    }
   }
 }
 
@@ -88,6 +117,7 @@ async function iniciar() {
     new RelogioSistema(),
   );
   const verificar = new VerificarEvidencia(evidencias, armazenamento, carimbo);
+  const pacote = new GerarPacoteZip(evidencias, armazenamento, new EmpacotadorArchiver());
 
   const broker = conectarBroker(env('AMQP_URL'));
   new RelayOutbox(new RepositorioRelayOutboxPg(pool), new PublicadorRabbit(broker), {
@@ -124,7 +154,7 @@ async function iniciar() {
     if (r && !r.integra) log.error('CADEIA DE CUSTÓDIA ROMPIDA', r);
   }, 10 * 60_000);
 
-  @Module({ controllers: [EvidenciasControlador, SaudeControlador], providers: [{ provide: CASOS, useValue: { verificar } }] })
+  @Module({ controllers: [EvidenciasControlador, SaudeControlador], providers: [{ provide: CASOS, useValue: { verificar, pacote } satisfies Casos }] })
   class EvidenciasModulo {}
 
   const app = await NestFactory.create(EvidenciasModulo, { logger: ['error', 'warn'] });

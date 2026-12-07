@@ -25,6 +25,7 @@ import {
   CASOS_DE_USO,
   CHAVES_JWT,
   InfraControlador,
+  InternoUsuariosControlador,
   UsuariosControlador,
   type CasosDeUso,
 } from './http/controladores';
@@ -76,7 +77,7 @@ async function iniciar() {
   relay.iniciar();
 
   @Module({
-    controllers: [AutenticacaoControlador, UsuariosControlador, InfraControlador],
+    controllers: [AutenticacaoControlador, UsuariosControlador, InternoUsuariosControlador, InfraControlador],
     providers: [
       { provide: CASOS_DE_USO, useValue: casos },
       { provide: CHAVES_JWT, useValue: chaves },

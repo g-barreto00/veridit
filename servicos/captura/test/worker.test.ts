@@ -17,7 +17,7 @@ class PublicadorMemoria implements PublicadorEventos {
 const pedido = (idadeMs = 0) => {
   const e = criarEvento(
     'CapturaSolicitada',
-    { registroId: 'r1', usuarioId: 'u1', tipo: 'TELA', urlInicial: 'https://exemplo.com', duracaoMaximaSegundos: 1800 },
+    { registroId: 'r1', usuarioId: 'u1', tipo: 'TELA', titulo: 'Teste', urlInicial: 'https://exemplo.com', duracaoMaximaSegundos: 1800 },
     { correlationId: 'r1', origem: 'teste' },
   );
   return { ...e, ocorridoEm: new Date(Date.now() - idadeMs).toISOString() };

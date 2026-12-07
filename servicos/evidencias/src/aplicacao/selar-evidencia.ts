@@ -135,6 +135,7 @@ export class SelarEvidencia {
     await this.evidencias.salvar(tx, {
       registroId: d.registroId,
       usuarioId: d.usuarioId,
+      titulo: d.titulo ?? '',
       urlInicial: d.urlInicial,
       inicioCaptura: new Date(d.inicio),
       fimCaptura: new Date(d.fim),

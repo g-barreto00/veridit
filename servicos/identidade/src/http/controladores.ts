@@ -5,6 +5,7 @@ import type { CadastrarUsuario } from '../aplicacao/cadastrar-usuario';
 import type { ConsultarUsuario } from '../aplicacao/consultar-usuario';
 import type { SessaoEmitida } from '../aplicacao/emissor-sessao';
 import type { EncerrarSessao } from '../aplicacao/encerrar-sessao';
+import type { RedefinirSenha, SolicitarRedefinicaoSenha } from '../aplicacao/recuperar-senha';
 import type { RenovarSessao } from '../aplicacao/renovar-sessao';
 import type { VerificarEmail } from '../aplicacao/verificar-email';
 import type { DadosCadastro } from '../dominio/usuario';
@@ -20,6 +21,8 @@ export interface CasosDeUso {
   encerrar: EncerrarSessao;
   verificarEmail: VerificarEmail;
   consultar: ConsultarUsuario;
+  solicitarRedefinicao: SolicitarRedefinicaoSenha;
+  redefinirSenha: RedefinirSenha;
 }
 
 const COOKIE_REFRESH = 'veridit_refresh';
@@ -81,6 +84,21 @@ export class AutenticacaoControlador {
     }
   }
 
+  /** REQ02 — pede o link de redefinição. Sempre 202, exista ou não a conta. */
+  @Post('esqueci-senha')
+  @HttpCode(202)
+  async esqueciSenha(@Body() corpo: { email: string }) {
+    await this.casos.solicitarRedefinicao.executar(String(corpo?.email ?? ''));
+    return { mensagem: 'Se houver uma conta com este e-mail, enviaremos um link para redefinir a senha.' };
+  }
+
+  /** REQ02 — define a nova senha com o token recebido por e-mail. */
+  @Post('redefinir-senha')
+  @HttpCode(204)
+  async redefinirSenha(@Body() corpo: { token: string; senha: string }) {
+    await this.casos.redefinirSenha.executar(String(corpo?.token ?? ''), String(corpo?.senha ?? ''));
+  }
+
   /** REQ04 */
   @Post('logout')
   @HttpCode(204)
@@ -116,6 +134,14 @@ export class InternoUsuariosControlador {
     const u = /^[0-9a-f-]{36}$/i.test(id) ? await this.casos.consultar.executar(id) : undefined;
     if (!u) throw new NotFoundException('Usuário não encontrado');
     return { id: u.id, nome: u.nome, email: u.email };
+  }
+
+  /** Nome e CPF completo para o relatório do registro (REQ14), pedido pelo Evidências. */
+  @Get(':id/identificacao')
+  async identificacao(@Param('id') id: string) {
+    const u = /^[0-9a-f-]{36}$/i.test(id) ? await this.casos.consultar.identificacao(id) : undefined;
+    if (!u) throw new NotFoundException('Usuário não encontrado');
+    return u;
   }
 }
 

@@ -2,27 +2,39 @@ import type { Pool } from 'pg';
 import type {
   RefreshToken,
   RepositorioRefreshTokens,
-  RepositorioTokensVerificacao,
+  RepositorioTokensUsoUnico,
   Transacao,
 } from '../dominio/portas';
 import { cliente } from './transacao-pg';
 
-export class RepositorioTokensVerificacaoPg implements RepositorioTokensVerificacao {
+type TabelaTokens = 'tokens_verificacao_email' | 'tokens_redefinicao_senha';
+
+/** Um repositório, duas tabelas: o comportamento dos tokens de uso único é o mesmo. */
+export class RepositorioTokensUsoUnicoPg implements RepositorioTokensUsoUnico {
+  constructor(private readonly tabela: TabelaTokens) {}
+
   async salvar(tx: Transacao, tokenHash: string, usuarioId: string, expiraEm: Date) {
     await cliente(tx).query(
-      'INSERT INTO tokens_verificacao_email (token_hash, usuario_id, expira_em) VALUES ($1, $2, $3)',
+      `INSERT INTO ${this.tabela} (token_hash, usuario_id, expira_em) VALUES ($1, $2, $3)`,
       [tokenHash, usuarioId, expiraEm],
     );
   }
 
   async consumir(tx: Transacao, tokenHash: string, agora: Date) {
     const { rows } = await cliente(tx).query<{ usuario_id: string }>(
-      `UPDATE tokens_verificacao_email SET usado_em = $2
+      `UPDATE ${this.tabela} SET usado_em = $2
         WHERE token_hash = $1 AND usado_em IS NULL AND expira_em > $2
         RETURNING usuario_id`,
       [tokenHash, agora],
     );
     return rows[0]?.usuario_id;
+  }
+
+  async invalidarDoUsuario(tx: Transacao, usuarioId: string, agora: Date) {
+    await cliente(tx).query(`UPDATE ${this.tabela} SET usado_em = $2 WHERE usuario_id = $1 AND usado_em IS NULL`, [
+      usuarioId,
+      agora,
+    ]);
   }
 }
 

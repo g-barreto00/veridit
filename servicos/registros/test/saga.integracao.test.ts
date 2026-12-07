@@ -96,7 +96,7 @@ const meta = (registroId: string) => ({ correlationId: registroId, origem: 'test
 const sessaoIniciada = (registroId: string) =>
   criarEvento('SessaoIniciada', { registroId, sessaoId: 's1', workerId: 'w1', enderecoWorker: 'http://w1:7000', tokenSessao: 't', iniciadaEm: new Date().toISOString() }, meta(registroId));
 const capturaConcluida = (registroId: string) =>
-  criarEvento('CapturaConcluida', { registroId, usuarioId: usuario, sessaoId: 's1', workerId: 'w1', urlInicial: 'https://exemplo.com', inicio: '', fim: '', artefatos: [], metadados: [] }, meta(registroId));
+  criarEvento('CapturaConcluida', { registroId, usuarioId: usuario, sessaoId: 's1', workerId: 'w1', titulo: 'Teste', urlInicial: 'https://exemplo.com', inicio: '', fim: '', artefatos: [], metadados: [] }, meta(registroId));
 const evidenciaSelada = (registroId: string) =>
   criarEvento('EvidenciaSelada', { registroId, hashManifesto: 'abc', quantidadeImagens: 3, quantidadeVideos: 0, seladaEm: new Date().toISOString() }, meta(registroId));
 

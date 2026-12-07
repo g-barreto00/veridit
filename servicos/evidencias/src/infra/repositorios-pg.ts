@@ -40,12 +40,12 @@ export class RepositorioEvidenciasPg implements RepositorioEvidencias {
     await c.query(
       `INSERT INTO evidencias (registro_id, usuario_id, url_inicial, inicio_captura, fim_captura, hash_manifesto,
          assinatura, chave_assinatura, algoritmo_assinatura, carimbo_horario, carimbo_tsa, prefixo_worm,
-         versoes_worm, quantidade_imagens, quantidade_videos, selada_em)
-       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16)`,
+         versoes_worm, quantidade_imagens, quantidade_videos, selada_em, titulo)
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17)`,
       [
         e.registroId, e.usuarioId, e.urlInicial, e.inicioCaptura, e.fimCaptura, e.hashManifesto, e.assinatura,
         e.chaveAssinatura, e.algoritmoAssinatura, e.carimboHorario, e.carimboTsa, e.prefixoWorm,
-        JSON.stringify(e.versoesWorm), e.quantidadeImagens, e.quantidadeVideos, e.seladaEm,
+        JSON.stringify(e.versoesWorm), e.quantidadeImagens, e.quantidadeVideos, e.seladaEm, e.titulo,
       ],
     );
     for (const a of e.arquivos) {
@@ -66,6 +66,7 @@ export class RepositorioEvidenciasPg implements RepositorioEvidencias {
     return {
       registroId: l.registro_id,
       usuarioId: l.usuario_id,
+      titulo: l.titulo ?? '',
       urlInicial: l.url_inicial,
       inicioCaptura: l.inicio_captura,
       fimCaptura: l.fim_captura,

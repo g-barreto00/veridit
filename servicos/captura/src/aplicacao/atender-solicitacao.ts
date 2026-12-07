@@ -119,6 +119,8 @@ export class AtenderSolicitacao {
           usuarioId: pedido.dados.usuarioId,
           sessaoId,
           workerId: this.config.workerId,
+          // Mensagens publicadas antes desta versão não têm título.
+          titulo: pedido.dados.titulo ?? '',
           urlInicial: pedido.dados.urlInicial,
           inicio: resultado.inicio.toISOString(),
           fim: resultado.fim.toISOString(),

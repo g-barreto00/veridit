@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Teste ponta a ponta pelo API Gateway: REQ01, REQ03, REQ04 e créditos (ADR-0008).
+# Teste ponta a ponta pelo API Gateway: REQ01, REQ02, REQ03, REQ04 e créditos (ADR-0008).
 # Pré-requisito: docker compose up -d
 set -uo pipefail
 GW=${GW:-http://localhost:8080}
@@ -102,6 +102,27 @@ verificar "logout" 204 "$(req -X POST -H "authorization: Bearer $TOKEN2" $GW/api
 sleep 0.3
 verificar "token após logout" 401 "$(req -H "authorization: Bearer $TOKEN2" $GW/api/usuarios/me)"
 verificar "renovar após logout" 401 "$(req -X POST $GW/api/auth/renovar)"
+
+echo "REQ02 — recuperar senha"
+verificar "login antes da redefinição" 200 "$(req -X POST $GW/api/auth/login -d "$LOGIN")"
+verificar "pedir link (conta existe)" 202 "$(req -X POST $GW/api/auth/esqueci-senha -d "$(json "email=$EMAIL")")"
+verificar "pedir link (conta não existe): mesma resposta" 202 "$(req -X POST $GW/api/auth/esqueci-senha -d "$(json email=ninguem.$(date +%s)@exemplo.com)")"
+TOKEN_REDEF=""
+for _ in $(seq 1 20); do
+  ID=$(curl -s "$MAILPIT/api/v1/search?query=$(python3 -c 'import urllib.parse,sys; print(urllib.parse.quote(sys.argv[1]))' "to:$EMAIL subject:Redefinição")" | python3 -c 'import sys,json; m=json.load(sys.stdin)["messages"]; print(m[0]["ID"] if m else "")')
+  if [[ -n "$ID" ]]; then
+    TOKEN_REDEF=$(curl -s "$MAILPIT/api/v1/message/$ID" | python3 -c 'import sys,json,re,urllib.parse; t=json.load(sys.stdin)["Text"]; print(urllib.parse.unquote(re.search(r"redefinir-senha\?token=([^\s]+)",t).group(1)))')
+    break
+  fi
+  sleep 0.5
+done
+verificar "e-mail de redefinição recebido" sim "$([[ -n "$TOKEN_REDEF" ]] && echo sim || echo nao)"
+verificar "senha fraca recusada" 400 "$(req -X POST $GW/api/auth/redefinir-senha -d "$(json "token=$TOKEN_REDEF" senha=curta)")"
+verificar "redefinir senha" 204 "$(req -X POST $GW/api/auth/redefinir-senha -d "$(json "token=$TOKEN_REDEF" senha=novaSenha2026)")"
+verificar "link de redefinição reutilizado" 400 "$(req -X POST $GW/api/auth/redefinir-senha -d "$(json "token=$TOKEN_REDEF" senha=outraSenha2026)")"
+verificar "sessão anterior encerrada" 401 "$(req -X POST $GW/api/auth/renovar)"
+verificar "senha antiga não entra" 401 "$(req -X POST $GW/api/auth/login -d "$LOGIN")"
+verificar "nova senha entra" 200 "$(req -X POST $GW/api/auth/login -d "$(json "email=$EMAIL" senha=novaSenha2026)")"
 
 rm -f "$JAR"
 echo; [[ $falhas -eq 0 ]] && echo "Todos os cenários passaram." || { echo "$falhas cenário(s) falharam."; exit 1; }

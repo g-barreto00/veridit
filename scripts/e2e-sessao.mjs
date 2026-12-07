@@ -5,6 +5,7 @@
  */
 import { randomInt } from 'node:crypto';
 import WebSocket from 'ws';
+import { writeFileSync } from 'node:fs';
 
 const GW = process.env.GW ?? 'http://localhost:8080';
 const MAILPIT = process.env.MAILPIT ?? 'http://localhost:8025';
@@ -171,6 +172,14 @@ verificar('carimbo do tempo confere com o manifesto', v.carimboConfere === true,
 verificar('outro usuário não vê a evidência', (await api('GET', `/api/evidencias/${id}`, { token: outro })).status === 404);
 const lista = (await api('GET', '/api/registros?status=concluido', { token })).corpo;
 verificar('listagem mostra o registro concluído com 2 imagens', lista.itens?.[0]?.quantidadeImagens === 2);
+
+console.log('REQ14 — relatório');
+const pdf = await fetch(`${GW}/api/evidencias/${id}/relatorio.pdf`, { headers: { authorization: `Bearer ${token}` } });
+const bytesPdf = Buffer.from(await pdf.arrayBuffer());
+verificar('relatório em PDF', pdf.status === 200 && pdf.headers.get('content-type') === 'application/pdf' && bytesPdf.subarray(0, 5).toString() === '%PDF-', `${pdf.status}, ${bytesPdf.length} bytes`);
+if (process.env.SALVAR_RELATORIO) writeFileSync(process.env.SALVAR_RELATORIO, bytesPdf);
+const pdfOutro = await fetch(`${GW}/api/evidencias/${id}/relatorio.pdf`, { headers: { authorization: `Bearer ${outro}` } });
+verificar('outro usuário não gera o relatório', pdfOutro.status === 404);
 
 console.log('REQ15 — pacote .zip');
 const zip = await fetch(`${GW}/api/evidencias/${id}/pacote.zip`, { headers: { authorization: `Bearer ${token}` } });

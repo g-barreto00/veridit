@@ -116,6 +116,7 @@ export class IniciarRegistro {
             registroId: r.id,
             usuarioId: r.usuarioId,
             tipo,
+            titulo: r.estado.titulo,
             urlInicial: r.estado.url,
             duracaoMaximaSegundos: DURACAO_MAXIMA_SESSAO_S,
           },

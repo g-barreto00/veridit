@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { AutenticarUsuario } from '../src/aplicacao/autenticar-usuario';
 import { CadastrarUsuario } from '../src/aplicacao/cadastrar-usuario';
+import { ConsultarUsuario } from '../src/aplicacao/consultar-usuario';
 import { EmissorSessao } from '../src/aplicacao/emissor-sessao';
 import { EncerrarSessao } from '../src/aplicacao/encerrar-sessao';
 import { RenovarSessao } from '../src/aplicacao/renovar-sessao';
@@ -181,5 +182,15 @@ describe('Sessão: renovação e REQ04 — logout', () => {
     const token = (eventos.emitidos[0].dados as { tokenVerificacao: string }).tokenVerificacao;
     await verificarEmail.executar(token);
     await expect(verificarEmail.executar(token)).rejects.toBeInstanceOf(ErroValidacao);
+  });
+});
+
+describe('Consulta de usuário', () => {
+  it('a interface recebe o CPF mascarado; a identificação interna (REQ14) recebe o CPF completo', async () => {
+    const { id } = await cadastrar.executar(advogado);
+    const consultar = new ConsultarUsuario(usuarios);
+    expect((await consultar.executar(id))!.cpf).toBe('***.982.247-**');
+    expect((await consultar.identificacao(id))!.cpf).toBe('529.982.247-25');
+    expect(await consultar.identificacao('00000000-0000-0000-0000-000000000000')).toBeUndefined();
   });
 });

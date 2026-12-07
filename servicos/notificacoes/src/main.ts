@@ -1,9 +1,10 @@
-import type { RegistroConcluido, UsuarioCadastrado } from '@veridit/contratos';
+import type { RedefinicaoSenhaSolicitada, RegistroConcluido, UsuarioCadastrado } from '@veridit/contratos';
 import { ConsumidorEventos, GuardaSemEstado, conectarBroker, registradorConsole } from '@veridit/mensageria';
 import { env } from '@veridit/plataforma';
 import { NotificarRegistroConcluido } from './aplicacao/notificar-registro-concluido';
 import { DiretorioIdentidadeHttp } from './infra/diretorio-identidade-http';
 import { EnviadorSmtp } from './infra/enviador-smtp';
+import { ModeloRedefinicaoSenha } from './modelos/redefinicao-senha';
 import { ModeloRegistroConcluido } from './modelos/registro-concluido';
 import { ModeloVerificacaoEmail } from './modelos/verificacao-email';
 
@@ -16,6 +17,7 @@ async function iniciar() {
   const urlWeb = env('URL_WEB');
   const enviador = new EnviadorSmtp(env('SMTP_URL'), env('EMAIL_REMETENTE', 'Veridit <nao-responda@veridit.local>'));
   const verificacao = new ModeloVerificacaoEmail(urlWeb);
+  const redefinicao = new ModeloRedefinicaoSenha(urlWeb);
   const registroConcluido = new NotificarRegistroConcluido(
     new DiretorioIdentidadeHttp(env('URL_IDENTIDADE')),
     new ModeloRegistroConcluido(urlWeb),
@@ -30,6 +32,11 @@ async function iniciar() {
       UsuarioCadastrado: async (evento: UsuarioCadastrado) => {
         await enviador.enviar(verificacao.montar(evento));
         registradorConsole.info('e-mail de verificação enviado', { usuarioId: evento.dados.usuarioId });
+      },
+      // REQ02
+      RedefinicaoSenhaSolicitada: async (evento: RedefinicaoSenhaSolicitada) => {
+        await enviador.enviar(redefinicao.montar(evento));
+        registradorConsole.info('e-mail de redefinição de senha enviado', { usuarioId: evento.dados.usuarioId });
       },
       // REQ10 (vídeo) e REQ11-B (captura de tela)
       RegistroConcluido: async (evento: RegistroConcluido) => {

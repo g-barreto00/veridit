@@ -14,6 +14,7 @@ import {
 } from '@veridit/mensageria';
 import { AutenticarUsuario } from './aplicacao/autenticar-usuario';
 import { CadastrarUsuario } from './aplicacao/cadastrar-usuario';
+import { RedefinirSenha, SolicitarRedefinicaoSenha } from './aplicacao/recuperar-senha';
 import { ConsultarUsuario } from './aplicacao/consultar-usuario';
 import { EmissorSessao } from './aplicacao/emissor-sessao';
 import { EncerrarSessao } from './aplicacao/encerrar-sessao';
@@ -31,7 +32,7 @@ import {
 } from './http/controladores';
 import { FiltroErros } from './http/filtro-erros';
 import { RepositorioUsuariosPg } from './infra/repositorio-usuarios-pg';
-import { RepositorioRefreshTokensPg, RepositorioTokensVerificacaoPg } from './infra/repositorios-tokens-pg';
+import { RepositorioRefreshTokensPg, RepositorioTokensUsoUnicoPg } from './infra/repositorios-tokens-pg';
 import { EmissorJwt, GeradorTokensSeguros, GestorChavesJwt, HasherArgon2id } from './infra/seguranca';
 import { ExecutorTransacaoPg, RegistradorEventosOutbox, RelogioSistema } from './infra/transacao-pg';
 
@@ -50,7 +51,8 @@ async function iniciar() {
 
   const usuarios = new RepositorioUsuariosPg(pool, cripto);
   const refresh = new RepositorioRefreshTokensPg(pool);
-  const verificacao = new RepositorioTokensVerificacaoPg();
+  const verificacao = new RepositorioTokensUsoUnicoPg('tokens_verificacao_email');
+  const redefinicao = new RepositorioTokensUsoUnicoPg('tokens_redefinicao_senha');
   const hasher = new HasherArgon2id();
   const tokens = new GeradorTokensSeguros();
   const transacao = new ExecutorTransacaoPg(pool);
@@ -67,6 +69,8 @@ async function iniciar() {
     encerrar: new EncerrarSessao(refresh, tokens, transacao),
     verificarEmail: new VerificarEmail(verificacao, usuarios, tokens, transacao, relogio),
     consultar: new ConsultarUsuario(usuarios),
+    solicitarRedefinicao: new SolicitarRedefinicaoSenha(usuarios, redefinicao, tokens, eventos, transacao, relogio),
+    redefinirSenha: new RedefinirSenha(usuarios, redefinicao, refresh, hasher, tokens, transacao, relogio),
   };
 
   // Outbox → broker (ADR-0007)

@@ -129,7 +129,7 @@ function capturaConcluida(armazenamento: ArmazenamentoMemoria, chave = CHAVE_ORI
   armazenamento.temporario.set('r1/captura-001.png', png);
   armazenamento.temporario.set('r1/metadados.json', meta);
   const dados = {
-    registroId: 'r1', usuarioId: 'u1', sessaoId: 's1', workerId: 'w1', urlInicial: 'https://exemplo.com',
+    registroId: 'r1', usuarioId: 'u1', sessaoId: 's1', workerId: 'w1', titulo: 'Teste', urlInicial: 'https://exemplo.com',
     inicio: '2026-11-10T11:58:00.000Z', fim: '2026-11-10T11:59:00.000Z',
     artefatos: [
       { chave: 'r1/captura-001.png', nomeArquivo: 'captura-001.png', tipo: 'IMAGEM' as const, tamanhoBytes: png.length, sha256: sha(png).toString('hex'), capturadoEm: '2026-11-10T11:58:30.000Z', url: 'https://exemplo.com/' },

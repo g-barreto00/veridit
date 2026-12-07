@@ -70,6 +70,8 @@ export interface ArquivoSelado {
 export interface EvidenciaSelada {
   registroId: string;
   usuarioId: string;
+  /** Título do registro (REQ14). Vazio em evidências seladas antes da versão final. */
+  titulo: string;
   urlInicial: string;
   inicioCaptura: Date;
   fimCaptura: Date;
@@ -111,4 +113,64 @@ export interface EntradaPacote {
 /** Formato do pacote para download (REQ15). Hoje .zip; o caso de uso não conhece a biblioteca. */
 export interface EmpacotadorZip {
   empacotar(entradas: EntradaPacote[], destino: Writable): Promise<void>;
+}
+
+// ---- Relatório do registro (REQ14) -----------------------------------------------------------
+
+/** Identificação do usuário, que pertence ao serviço de Identidade (ADR-0010). */
+export interface IdentificacaoUsuario {
+  nome: string;
+  cpf: string;
+  email: string;
+  perfil: string;
+  numeroOab?: string;
+}
+
+export interface DiretorioUsuarios {
+  /** `undefined` se o usuário não existe; erro se o serviço está indisponível. */
+  identificacao(usuarioId: string): Promise<IdentificacaoUsuario | undefined>;
+}
+
+export interface ImagemRelatorio {
+  nomeArquivo: string;
+  tamanhoBytes: number;
+  sha256: string;
+  capturadoEm: Date;
+  /** Site da imagem: endereço da página no momento da captura. */
+  url: string;
+  urlFinal?: string;
+  ipDestino?: string;
+  horarioNtp?: string;
+  conteudo: Buffer;
+}
+
+/** Campos do Apêndice A ("Relatório do registro de conteúdo") e os dados do selo. */
+export interface DadosRelatorio {
+  relatorioId: string;
+  emitidoEm: Date;
+  registroId: string;
+  titulo: string;
+  usuario: IdentificacaoUsuario;
+  urlNavegada: string;
+  inicio: Date;
+  fim: Date;
+  duracaoSegundos: number;
+  imagens: ImagemRelatorio[];
+  outrosArquivos: { nomeArquivo: string; tipo: string; tamanhoBytes: number; sha256: string }[];
+  selo: {
+    hashManifesto: string;
+    algoritmoAssinatura: string;
+    chaveAssinatura: string;
+    carimboAutoridade: string;
+    carimboHorario: Date;
+    seladaEm: Date;
+    verificacaoValida: boolean;
+  };
+}
+
+/** Formato do relatório. Hoje PDF; o caso de uso não conhece a biblioteca. */
+export interface GeradorRelatorio {
+  readonly extensao: string;
+  readonly tipoConteudo: string;
+  gerar(dados: DadosRelatorio): Promise<Buffer>;
 }

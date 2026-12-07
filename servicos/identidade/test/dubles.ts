@@ -7,7 +7,7 @@ import type {
   RefreshToken,
   RegistradorEventos,
   RepositorioRefreshTokens,
-  RepositorioTokensVerificacao,
+  RepositorioTokensUsoUnico,
   RepositorioUsuarios,
   Relogio,
   Transacao,
@@ -29,9 +29,12 @@ export class UsuariosMemoria implements RepositorioUsuarios {
   }
   async zerarFalhasLogin(id: string) { Object.assign(this.dados.get(id)!, { falhasLogin: 0, bloqueadoAte: undefined }); }
   async marcarEmailVerificado(_tx: Transacao, id: string, quando: Date) { this.dados.get(id)!.emailVerificadoEm = quando; }
+  async atualizarSenha(_tx: Transacao, id: string, senhaHash: string) {
+    Object.assign(this.dados.get(id)!, { senhaHash, falhasLogin: 0, bloqueadoAte: undefined });
+  }
 }
 
-export class TokensVerificacaoMemoria implements RepositorioTokensVerificacao {
+export class TokensVerificacaoMemoria implements RepositorioTokensUsoUnico {
   dados = new Map<string, { usuarioId: string; expiraEm: Date; usado?: boolean }>();
   async salvar(_tx: Transacao, hash: string, usuarioId: string, expiraEm: Date) { this.dados.set(hash, { usuarioId, expiraEm }); }
   async consumir(_tx: Transacao, hash: string, agora: Date) {
@@ -39,6 +42,9 @@ export class TokensVerificacaoMemoria implements RepositorioTokensVerificacao {
     if (!t || t.usado || t.expiraEm <= agora) return undefined;
     t.usado = true;
     return t.usuarioId;
+  }
+  async invalidarDoUsuario(_tx: Transacao, usuarioId: string) {
+    for (const t of this.dados.values()) if (t.usuarioId === usuarioId) t.usado = true;
   }
 }
 

@@ -14,7 +14,6 @@ export function Entrar() {
   const [senha, setSenha] = useState('');
   const [erro, setErro] = useState('');
   const [enviando, setEnviando] = useState(false);
-  const [avisoSenha, setAvisoSenha] = useState(false);
 
   useEffect(() => {
     if (usuario) navegar((local.state as { de?: string })?.de ?? '/registros', { replace: true });
@@ -34,17 +33,16 @@ export function Entrar() {
   }
 
   return (
-    <LayoutAcesso etiqueta="REQ03 · Segurança" estreito>
+    <LayoutAcesso etiqueta="REQ03 · REQ02 · Segurança" estreito>
       <h1>Entrar</h1>
       <p className="subtitulo">Acesse sua conta para registrar e consultar conteúdos.</p>
       {erro && <div className="alerta erro" role="alert">{erro}</div>}
-      {avisoSenha && <div className="alerta info">A recuperação de senha (REQ02) chega na próxima versão.</div>}
       <form onSubmit={enviar}>
         <Campo rotulo="E-mail" name="email" type="email" required autoComplete="email" icone={<Mail size={18} />} value={email} onChange={(e) => setEmail(e.target.value)} />
         <div style={{ position: 'relative' }}>
-          <a href="#" onClick={(e) => { e.preventDefault(); setAvisoSenha(true); }} style={{ position: 'absolute', right: 0, top: 0, fontSize: 13 }}>
+          <Link to="/esqueci-senha" style={{ position: 'absolute', right: 0, top: 0, fontSize: 13 }}>
             Esqueci minha senha
-          </a>
+          </Link>
           <Campo rotulo="Senha" name="senha" type="password" required autoComplete="current-password" icone={<Lock size={18} />} value={senha} onChange={(e) => setSenha(e.target.value)} />
         </div>
         <button className="botao primario largo" disabled={enviando} style={{ marginTop: 8 }}>

@@ -43,6 +43,8 @@ export type CapturaSolicitada = Envelope<
     registroId: string;
     usuarioId: string;
     tipo: TipoRegistro;
+    /** Título dado pelo usuário; segue até o Evidências para o relatório (REQ14). */
+    titulo: string;
     urlInicial: string;
     duracaoMaximaSegundos: number;
   }
@@ -71,6 +73,7 @@ export type CapturaConcluida = Envelope<
     usuarioId: string;
     sessaoId: string;
     workerId: string;
+    titulo: string;
     urlInicial: string;
     inicio: string;
     fim: string;
@@ -145,6 +148,19 @@ export type UsuarioCadastrado = Envelope<
   }
 >;
 
+/** REQ02 — pedido de redefinição de senha; Notificações envia o link. */
+export type RedefinicaoSenhaSolicitada = Envelope<
+  'RedefinicaoSenhaSolicitada',
+  {
+    usuarioId: string;
+    nome: string;
+    email: string;
+    /** Token em texto claro; só trafega na fila interna até o e-mail (como na verificação). */
+    tokenRedefinicao: string;
+    expiraEm: string;
+  }
+>;
+
 // ---- Pagamentos (sprint 2: REQ05–REQ07) ---------------------------------------
 
 export type PagamentoConfirmado = Envelope<
@@ -167,6 +183,7 @@ export type EventoVeridit =
   | SelagemFalhou
   | RegistroConcluido
   | UsuarioCadastrado
+  | RedefinicaoSenhaSolicitada
   | PagamentoConfirmado;
 
 export type TipoEvento = EventoVeridit['tipo'];

@@ -5,6 +5,7 @@ import { RotaPrivada } from './componentes/comuns';
 import { AcompanharRegistro } from './paginas/acompanhar-registro';
 import { CriarConta, Entrar, VerificarEmail } from './paginas/acesso';
 import { DetalhesRegistro } from './paginas/detalhes-registro';
+import { EsqueciSenha, RedefinirSenha } from './paginas/recuperar-senha';
 import { MeusRegistros, NovoRegistro } from './paginas/registros';
 import { SessaoCaptura } from './paginas/sessao-captura';
 import { ProvedorSessao } from './sessao';
@@ -18,6 +19,8 @@ createRoot(document.getElementById('raiz')!).render(
           <Route path="/entrar" element={<Entrar />} />
           <Route path="/criar-conta" element={<CriarConta />} />
           <Route path="/verificar-email" element={<VerificarEmail />} />
+          <Route path="/esqueci-senha" element={<EsqueciSenha />} />
+          <Route path="/redefinir-senha" element={<RedefinirSenha />} />
           <Route path="/registros" element={<RotaPrivada><MeusRegistros /></RotaPrivada>} />
           <Route path="/registros/novo" element={<RotaPrivada><NovoRegistro /></RotaPrivada>} />
           <Route path="/registros/:id/sessao" element={<RotaPrivada semCabecalho><SessaoCaptura /></RotaPrivada>} />

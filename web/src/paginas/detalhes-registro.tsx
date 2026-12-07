@@ -31,7 +31,7 @@ function Conferencia({ ok, rotulo }: { ok: boolean; rotulo: string }) {
   );
 }
 
-/** REQ13 — Visualizar detalhes do registro realizado (com REQ15: pacote .zip). */
+/** REQ13 — Visualizar detalhes do registro realizado (com REQ14: relatório e REQ15: pacote .zip). */
 export function DetalhesRegistro() {
   const { id = '' } = useParams();
   const { usuario } = useSessao();
@@ -57,11 +57,12 @@ export function DetalhesRegistro() {
     };
   }, [id]);
 
-  async function baixar(qual: 'zip') {
+  async function baixar(qual: 'zip' | 'relatorio') {
     setBaixando(qual);
     setErro('');
     try {
-      await api.baixar(`/api/evidencias/${id}/pacote.zip`, `veridit-${id}.zip`);
+      if (qual === 'zip') await api.baixar(`/api/evidencias/${id}/pacote.zip`, `veridit-${id}.zip`);
+      else await api.baixar(`/api/evidencias/${id}/relatorio.pdf`, `relatorio-${id}.pdf`);
     } catch (e) {
       setErro(e instanceof ErroApi ? e.message : 'Não foi possível baixar o arquivo.');
     } finally {
@@ -89,7 +90,12 @@ export function DetalhesRegistro() {
           <p className="subtitulo" style={{ margin: 0 }}>{registro.url}</p>
         </div>
         <div className="acoes">
-          <span className="etiqueta-req">REQ13 · REQ15</span>
+          <span className="etiqueta-req">REQ13 · REQ14 · REQ15</span>
+          {concluido && (
+            <button className="botao secundario" disabled={!!baixando} onClick={() => void baixar('relatorio')}>
+              {baixando === 'relatorio' ? <Loader2 size={18} className="girando" /> : <FileText size={18} />} Gerar relatório (PDF)
+            </button>
+          )}
           {concluido && (
             <button className="botao primario" disabled={!!baixando} onClick={() => void baixar('zip')}>
               {baixando === 'zip' ? <Loader2 size={18} className="girando" /> : <Archive size={18} />} Baixar pacote .zip

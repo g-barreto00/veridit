@@ -25,13 +25,21 @@ export interface RepositorioUsuarios {
   registrarFalhaLogin(id: string, falhas: number, bloqueadoAte?: Date): Promise<void>;
   zerarFalhasLogin(id: string): Promise<void>;
   marcarEmailVerificado(tx: Transacao, id: string, quando: Date): Promise<void>;
+  /** Troca o hash da senha e desfaz o bloqueio por tentativas (REQ02). */
+  atualizarSenha(tx: Transacao, id: string, senhaHash: string): Promise<void>;
 }
 
-export interface RepositorioTokensVerificacao {
+/** Tokens de uso único guardados só pelo hash: verificação de e-mail e redefinição de senha. */
+export interface RepositorioTokensUsoUnico {
   salvar(tx: Transacao, tokenHash: string, usuarioId: string, expiraEm: Date): Promise<void>;
   /** Consome o token se válido e não usado; retorna o usuário dono. */
   consumir(tx: Transacao, tokenHash: string, agora: Date): Promise<string | undefined>;
+  /** Invalida os tokens ainda não usados do usuário (ex.: ao pedir um novo link). */
+  invalidarDoUsuario(tx: Transacao, usuarioId: string, agora: Date): Promise<void>;
 }
+
+export type RepositorioTokensVerificacao = RepositorioTokensUsoUnico;
+export type RepositorioTokensRedefinicao = RepositorioTokensUsoUnico;
 
 export interface RefreshToken {
   id: string;

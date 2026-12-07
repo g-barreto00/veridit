@@ -18,6 +18,8 @@ export const ROTAS_PUBLICAS: RotaPublica[] = [
   { metodo: 'POST', caminho: '/api/auth/login' },
   { metodo: 'POST', caminho: '/api/auth/renovar' },
   { metodo: 'POST', caminho: '/api/auth/verificar-email' },
+  { metodo: 'POST', caminho: '/api/auth/esqueci-senha' },
+  { metodo: 'POST', caminho: '/api/auth/redefinir-senha' },
   { metodo: 'GET', caminho: '/api/saude' },
 ];
 
@@ -27,6 +29,9 @@ export const LIMITES_POR_IP: { caminho: string; maximo: number; janelaSegundos: 
   { caminho: '/api/auth/cadastro', maximo: 5, janelaSegundos: 60 },
   { caminho: '/api/auth/verificar-email', maximo: 10, janelaSegundos: 60 },
   { caminho: '/api/auth/renovar', maximo: 30, janelaSegundos: 60 },
+  // REQ02: evita usar o formulário para disparar e-mails em massa ou testar tokens.
+  { caminho: '/api/auth/esqueci-senha', maximo: 5, janelaSegundos: 60 },
+  { caminho: '/api/auth/redefinir-senha', maximo: 10, janelaSegundos: 60 },
 ];
 
 export function rotaPublica(metodo: string, caminho: string): boolean {

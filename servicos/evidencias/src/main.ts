@@ -26,12 +26,15 @@ import {
 } from '@veridit/mensageria';
 import { criarPool, env, envNumero, migrar } from '@veridit/plataforma';
 import { GerarPacoteZip } from './aplicacao/gerar-pacote-zip';
+import { GerarRelatorio } from './aplicacao/gerar-relatorio';
 import { SelarEvidencia } from './aplicacao/selar-evidencia';
 import { VerificarEvidencia } from './aplicacao/verificar-evidencia';
 import { FalhaDefinitiva } from './dominio/erros';
 import { ArmazenamentoS3, AssinadorKms, VerificadorOrigemHmac, criarKms, criarS3 } from './infra/adaptadores';
 import { CarimboRfc3161 } from './infra/carimbo-rfc3161';
+import { DiretorioIdentidadeHttp } from './infra/diretorio-identidade-http';
 import { EmpacotadorArchiver } from './infra/empacotador-archiver';
+import { GeradorRelatorioPdf } from './infra/relatorio-pdfkit';
 import {
   RegistradorEventosOutbox,
   RegistroCustodiaPg,
@@ -52,6 +55,7 @@ function usuarioAutenticado(req: Request): string {
 interface Casos {
   verificar: VerificarEvidencia;
   pacote: GerarPacoteZip;
+  relatorio: GerarRelatorio;
 }
 
 @Controller('evidencias')
@@ -63,6 +67,17 @@ class EvidenciasControlador {
     const r = await this.casos.verificar.executar(usuarioAutenticado(req), registroId);
     if (!r) throw new NotFoundException('Evidência não encontrada');
     return r;
+  }
+
+  /** REQ14 — relatório do registro em PDF. */
+  @Get(':registroId/relatorio.pdf')
+  async relatorio(@Req() req: Request, @Res() res: Response, @Param('registroId') registroId: string) {
+    const r = await this.casos.relatorio.executar(usuarioAutenticado(req), registroId);
+    if (!r) throw new NotFoundException('Evidência não encontrada');
+    res.setHeader('content-type', r.tipoConteudo);
+    res.setHeader('content-disposition', `attachment; filename="${r.nomeArquivo}"`);
+    res.setHeader('cache-control', 'no-store');
+    res.end(r.conteudo);
   }
 
   /** REQ15 — download do pacote selado em .zip. */
@@ -118,6 +133,14 @@ async function iniciar() {
   );
   const verificar = new VerificarEvidencia(evidencias, armazenamento, carimbo);
   const pacote = new GerarPacoteZip(evidencias, armazenamento, new EmpacotadorArchiver());
+  const relatorio = new GerarRelatorio(
+    evidencias,
+    armazenamento,
+    new DiretorioIdentidadeHttp(env('URL_IDENTIDADE')),
+    verificar,
+    new GeradorRelatorioPdf(),
+    new RelogioSistema(),
+  );
 
   const broker = conectarBroker(env('AMQP_URL'));
   new RelayOutbox(new RepositorioRelayOutboxPg(pool), new PublicadorRabbit(broker), {
@@ -154,7 +177,7 @@ async function iniciar() {
     if (r && !r.integra) log.error('CADEIA DE CUSTÓDIA ROMPIDA', r);
   }, 10 * 60_000);
 
-  @Module({ controllers: [EvidenciasControlador, SaudeControlador], providers: [{ provide: CASOS, useValue: { verificar, pacote } satisfies Casos }] })
+  @Module({ controllers: [EvidenciasControlador, SaudeControlador], providers: [{ provide: CASOS, useValue: { verificar, pacote, relatorio } satisfies Casos }] })
   class EvidenciasModulo {}
 
   const app = await NestFactory.create(EvidenciasModulo, { logger: ['error', 'warn'] });

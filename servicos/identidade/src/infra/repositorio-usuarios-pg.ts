@@ -78,6 +78,13 @@ export class RepositorioUsuariosPg implements RepositorioUsuarios {
     await this.pool.query('UPDATE usuarios SET falhas_login = 0, bloqueado_ate = NULL WHERE id = $1', [id]);
   }
 
+  async atualizarSenha(tx: Transacao, id: string, senhaHash: string) {
+    await cliente(tx).query(
+      'UPDATE usuarios SET senha_hash = $2, falhas_login = 0, bloqueado_ate = NULL WHERE id = $1',
+      [id, senhaHash],
+    );
+  }
+
   async marcarEmailVerificado(tx: Transacao, id: string, quando: Date) {
     await cliente(tx).query(
       'UPDATE usuarios SET email_verificado_em = COALESCE(email_verificado_em, $2) WHERE id = $1',

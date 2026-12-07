@@ -1,7 +1,7 @@
 /**
  * Teste da interface em navegador real (Playwright), percorrendo o fluxo como um usuário:
  * criar conta → confirmar e-mail → entrar → novo registro → sessão interativa → capturar →
- * concluir → selagem → detalhes e .zip → meus registros → sair. Salva uma captura de cada tela.
+ * concluir → selagem → detalhes e .zip → meus registros → sair → recuperar senha. Salva uma captura de cada tela.
  *
  * Roda dentro da imagem do navegador, na rede interna:  ./scripts/e2e-web.sh
  */
@@ -131,7 +131,7 @@ try {
   ok('crédito consumido (cabeçalho mostra 4)', true);
   await foto('12-selada');
 
-  console.log('Tela 13 — detalhes do registro (REQ13) e pacote .zip (REQ15)');
+  console.log('Tela 13 — detalhes do registro (REQ13), relatório (REQ14) e pacote .zip (REQ15)');
   await pagina.getByRole('link', { name: 'Ver detalhes e baixar' }).first().click();
   await pagina.waitForURL(/\/registros\/[0-9a-f-]{36}\/detalhes$/);
   await pagina.getByText('Evidência íntegra').waitFor({ timeout: 15_000 });
@@ -144,6 +144,11 @@ try {
     pagina.getByRole('button', { name: 'Baixar pacote .zip' }).first().click(),
   ]);
   ok('download do pacote .zip', /^veridit-[0-9a-f-]{36}\.zip$/.test(download.suggestedFilename()), download.suggestedFilename());
+  const [relatorio] = await Promise.all([
+    pagina.waitForEvent('download', { timeout: 30_000 }),
+    pagina.getByRole('button', { name: 'Gerar relatório (PDF)' }).click(),
+  ]);
+  ok('download do relatório (REQ14)', /^relatorio-[0-9a-f-]{36}\.pdf$/.test(relatorio.suggestedFilename()), relatorio.suggestedFilename());
   await foto('13-detalhes-registro');
 
   console.log('Tela 05 — listagem (REQ12) e saída (REQ04)');
@@ -157,6 +162,35 @@ try {
   await pagina.goto(`${BASE}/registros`);
   await pagina.waitForURL('**/entrar');
   ok('logout (REQ04): sessão não volta ao recarregar', true);
+
+  console.log('Telas 03/04 — recuperar senha (REQ02)');
+  await pagina.getByRole('link', { name: 'Esqueci minha senha' }).click();
+  await pagina.getByLabel('E-mail').fill(email);
+  await foto('03-recuperar-senha');
+  await pagina.getByRole('button', { name: 'Enviar link' }).click();
+  await pagina.getByText('Verifique seu e-mail').waitFor();
+  ok('pedido de redefinição confirmado na tela', true);
+  let linkRedef;
+  for (let i = 0; i < 30 && !linkRedef; i++) {
+    const busca = await (await fetch(`${MAILPIT}/api/v1/search?query=${encodeURIComponent(`to:${email} subject:Redefinição`)}`)).json();
+    if (busca.messages?.length) {
+      const m = await (await fetch(`${MAILPIT}/api/v1/message/${busca.messages[0].ID}`)).json();
+      linkRedef = m.Text.match(/(http\S+redefinir-senha\S+)/)?.[1];
+    } else await new Promise((r) => setTimeout(r, 300));
+  }
+  ok('e-mail de redefinição recebido', !!linkRedef);
+  await pagina.goto(linkRedef.replace(/^https?:\/\/[^/]+/, BASE));
+  await pagina.getByLabel(/^Nova senha/).fill('novaSenha2026');
+  await pagina.getByLabel('Confirme a nova senha').fill('novaSenha2026');
+  await foto('04-redefinir-senha');
+  await pagina.getByRole('button', { name: 'Salvar nova senha' }).click();
+  await pagina.getByText('Senha redefinida').waitFor();
+  await pagina.getByRole('link', { name: 'Entrar' }).click();
+  await pagina.getByLabel('E-mail').fill(email);
+  await pagina.getByLabel('Senha').fill('novaSenha2026');
+  await pagina.getByRole('button', { name: 'Entrar' }).click();
+  await pagina.waitForURL('**/registros');
+  ok('entra com a nova senha', true);
 } catch (e) {
   falhas++;
   console.log(`  FALHA inesperada: ${e.message.split('\n')[0]}`);

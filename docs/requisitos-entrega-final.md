@@ -201,4 +201,4 @@ O detalhamento da Sprint 1 (REQ01, 03, 04, 08, 11 e 12) continua em
 | Captura de tela | 1 crédito, sessão de até 30 min | `politica_consumo` (Créditos), `DURACAO_MAXIMA_POR_TIPO_S` (Registros) |
 | Vídeo de navegação | 2 créditos, até 10 min ("1 crédito a cada 5 min") | Mesmos pontos |
 | Registros simultâneos | Até 2 por usuário (ADR-0009) | `MAX_SESSOES_SIMULTANEAS` em `IniciarRegistro` |
-| Autoridade de carimbo do tempo | DigiCert (ADR-0012, proposta), antes FreeTSA (ADR-0011) | `URL_CARIMBO_TEMPO` |
+| Autoridade de carimbo do tempo | DigiCert (ADR-0012), antes FreeTSA (ADR-0011) | `URL_CARIMBO_TEMPO` |

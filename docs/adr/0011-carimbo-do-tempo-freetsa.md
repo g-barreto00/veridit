@@ -1,6 +1,6 @@
 # ADR-0011: Obter o carimbo do tempo do FreeTSA no lugar de uma ACT credenciada na ICP-Brasil
 
-- **Status:** Aceita. Substitui parcialmente a [ADR-0004](https://github.com/cauaalmeida01/projeto2/blob/main/docs/arquitetura/adr/0004-selagem-das-evidencias.md), somente no passo 4 (autoridade do carimbo do tempo)
+- **Status:** Substituída pela [ADR-0012](0012-carimbo-do-tempo-digicert.md) em 2026-12-08 (FreeTSA fora do ar). Substituía parcialmente a [ADR-0004](https://github.com/cauaalmeida01/projeto2/blob/main/docs/arquitetura/adr/0004-selagem-das-evidencias.md), somente no passo 4 (autoridade do carimbo do tempo)
 - **Data:** 2026-11-10
 - **Decisores:** Daniel Santana, Davi Guimarães, Gabriel Barreto e Leone de Castro (equipe implementadora)
 - **De acordo da equipe autora da arquitetura:** Cauã Marinho, João Ferraz, Guilherme Loiola e Davi Araújo. Concordância dada em sala, na sessão supervisionada de 2026-11-10, por Cauã Marinho
@@ -87,6 +87,7 @@ quando houver orçamento.
 ## Notas
 
 - Histórico: registro criado em 2026-11-10, na sessão supervisionada, com o de acordo da equipe autora.
+  Substituída pela ADR-0012 em 2026-12-08, também em sala, depois que o FreeTSA passou a recusar todos os pedidos.
 - ADRs relacionadas: ADR-0004 (substituída parcialmente, só no passo 4), ADR-0001 (integridade), ADR-0007
   (retentativas e saga).
 - A ADR-0004 permanece no repositório da equipe autora, sem alteração; a substituição parcial fica registrada

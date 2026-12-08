@@ -9,8 +9,8 @@ Este documento registra como cada ADR foi implementada e lista os pontos levados
 > **Entrega final (2026-12-08).** O FreeTSA, autoridade definida na ADR-0011, deixou de emitir carimbos, e
 > com isso a selagem parou. A equipe implementadora pediu que a troca fosse registrada já como
 > [ADR-0012](adr/0012-carimbo-do-tempo-digicert.md), com status **Proposta**, para que o sistema
-> continuasse funcionando até a sessão. A aceitação e o de acordo da equipe autora ficam para a sessão
-> em sala.
+> continuasse funcionando até a sessão. Ela foi aceita em sala em 2026-12-08, com o de acordo da equipe
+> autora (Cauã Marinho).
 
 ## Situação por ADR
 
@@ -19,7 +19,7 @@ Este documento registra como cada ADR foi implementada e lista os pontos levados
 | 0001 | Top 4: segurança, integridade, confiabilidade, escalabilidade | Seguida. Cada característica tem teste automatizado (ver README, "Testes") |
 | 0002 | Estilo baseado em serviços com mensageria assíncrona | Seguida: Identidade, Créditos, Registros, Captura, Evidências e Notificações separados, com API Gateway, REST síncrono e eventos assíncronos. Duas chamadas síncronas internas novas na entrega final (decisão 5). Auditoria não implementada |
 | 0003 | Captura em navegador remoto isolado no servidor | Seguida, com **sessão interativa** (screencast + mouse/teclado por WebSocket) e um contêiner Chromium efêmero por sessão (opção "b", combinada com a equipe autora: navegador em contêiner separado do worker). O vídeo (REQ09) é gravado no mesmo navegador remoto (decisão 7) |
-| 0004 | SHA-256, manifesto assinado, carimbo do tempo, WORM, custódia | Seguida, exceto a autoridade de carimbo (**desvio 1**, [ADR-0011](adr/0011-carimbo-do-tempo-freetsa.md) e [ADR-0012](adr/0012-carimbo-do-tempo-digicert.md), proposta). Zip e relatório leem as versões seladas no WORM |
+| 0004 | SHA-256, manifesto assinado, carimbo do tempo, WORM, custódia | Seguida, exceto a autoridade de carimbo (**desvio 1**, [ADR-0011](adr/0011-carimbo-do-tempo-freetsa.md) e [ADR-0012](adr/0012-carimbo-do-tempo-digicert.md)). Zip e relatório leem as versões seladas no WORM |
 | 0005 | JWT curto + refresh revogável; Argon2id | Seguida integralmente, inclusive verificação de e-mail e bloqueio progressivo |
 | 0006 | Pagamentos via Mercado Pago | Não implementada: REQ05–REQ07 ficaram fora da entrega final (ver [requisitos](requisitos-entrega-final.md)) |
 | 0007 | Outbox, filas duráveis, DLQ, saga | Seguida: outbox transacional, consumidores idempotentes, retentativas com backoff, DLQ e saga orquestrada pelo Registros |
@@ -40,7 +40,7 @@ Este documento registra como cada ADR foi implementada e lista os pontos levados
 - **Atualização (2026-12-08):** o FreeTSA passou a recusar todos os pedidos ("Error during serial number
   generation"), testado em dias diferentes. A autoridade passou a ser a **DigiCert**
   (`http://timestamp.digicert.com`), com o mesmo protocolo; a troca foi só de configuração. Registrado na
-  [ADR-0012](adr/0012-carimbo-do-tempo-digicert.md) (**Proposta**, a aceitar em sala). O `VERIFICACAO.txt`
+  [ADR-0012](adr/0012-carimbo-do-tempo-digicert.md) (**Aceita** em sala em 2026-12-08, com o de acordo da equipe autora). O `VERIFICACAO.txt`
   agora cita a autoridade que emitiu cada carimbo, e as evidências antigas, carimbadas pelo FreeTSA,
   continuam verificáveis.
 

@@ -1,9 +1,9 @@
 # ADR-0012: Trocar a autoridade de carimbo do tempo do FreeTSA pela DigiCert
 
-- **Status:** Proposta. Substitui a [ADR-0011](0011-carimbo-do-tempo-freetsa.md) quando aceita em sala
+- **Status:** Aceita. Substitui a [ADR-0011](0011-carimbo-do-tempo-freetsa.md)
 - **Data:** 2026-12-08
 - **Decisores:** Daniel Santana, Davi Guimarães, Gabriel Barreto e Leone de Castro (equipe implementadora)
-- **De acordo da equipe autora da arquitetura:** <!-- a colher em sala -->
+- **De acordo da equipe autora da arquitetura:** Cauã Marinho, João Ferraz, Guilherme Loiola e Davi Araújo. Concordância dada em sala, na sessão supervisionada de 2026-12-08, por Cauã Marinho
 - **Características arquiteturais relacionadas:** Integridade e autenticidade das evidências (ADR-0001), Disponibilidade, Custo
 - **Requisitos e restrições relacionados:** REQ11 e REQ09 (concluir captura e gravação), REQ14 e REQ15 (relatório e .zip com o carimbo); restrição do projeto: sem orçamento para serviços pagos
 
@@ -94,8 +94,9 @@ maior que a do FreeTSA. Como a raiz já está nos repositórios dos sistemas, a 
   - ADR-0011, substituída por esta;
   - ADR-0004, cujo passo 4 continua substituído parcialmente;
   - ADR-0007 (retentativas e saga).
-- Ao aceitar esta ADR em sala:
-  - mudar o status da ADR-0011 para "Substituída pela ADR-0012";
-  - atualizar a tabela em [README.md](README.md).
-- Redigida com apoio de ferramenta de IA (Claude Code), em 2026-12-08, a pedido da equipe implementadora;
-  a equipe avalia e assume a decisão em sala.
+- Histórico:
+  - 2026-12-08: redigida fora de sala como Proposta, a pedido da equipe implementadora, porque a
+    indisponibilidade do FreeTSA impedia a selagem;
+  - 2026-12-08: aceita em sala, na sessão supervisionada, com o de acordo da equipe autora (Cauã Marinho).
+    A ADR-0011 passou a "Substituída pela ADR-0012".
+- Redigida com apoio de ferramenta de IA (Claude Code); a equipe avaliou e assume a decisão.

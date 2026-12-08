@@ -24,7 +24,7 @@ A implementação segue a arquitetura definida por outra equipe no Trabalho II:
 | [docs/requisitos-entrega-final.md](docs/requisitos-entrega-final.md) | **Lista dos requisitos implementados** (13/16), como cada um funciona e onde está testado |
 | [docs/requisitos-sprint1.md](docs/requisitos-sprint1.md) | Detalhamento dos 6 requisitos da Sprint 1 |
 | [docs/arquitetura-implementada.md](docs/arquitetura-implementada.md) | Como cada ADR foi implementada, desvios e decisões de implementação |
-| [docs/adr/](docs/adr/README.md) | ADR-0011 (carimbo do tempo pelo FreeTSA, aceita) e ADR-0012 (troca pela DigiCert, proposta) |
+| [docs/adr/](docs/adr/README.md) | ADR-0011 (carimbo do tempo pelo FreeTSA, substituída) e ADR-0012 (troca pela DigiCert, aceita) |
 | [docs/solid.md](docs/solid.md) | Onde cada princípio SOLID foi aplicado e por quê |
 | [docs/telas-implementadas/](docs/telas-implementadas/) | Capturas das telas, geradas pelo teste em navegador real |
 
@@ -180,7 +180,7 @@ documento arquitetural, as tecnologias citadas lá são exemplos substituíveis 
 A equipe está na condição **com ferramentas de IA** no Trabalho III. O código foi desenvolvido com
 apoio do Claude Code; as decisões foram avaliadas e assumidas pela equipe. A ADR-0011 foi criada em
 sala. A ADR-0012 foi redigida fora de sala, como **Proposta**, porque a indisponibilidade do FreeTSA
-impedia a selagem; a aceitação fica para a sessão em sala.
+impedia a selagem, e foi aceita em sala em 2026-12-08, com o de acordo da equipe autora.
 
 ## Equipe
 

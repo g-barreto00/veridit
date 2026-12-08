@@ -135,10 +135,19 @@ describe('REQ08 — iniciar registro', () => {
     expect(await eventosOutbox(r.id)).toEqual(['CapturaSolicitada']);
   });
 
-  it('valida campos e recusa vídeo nesta versão', async () => {
-    const erro = await iniciar({ titulo: 'x', url: 'ftp://site', tipo: 'VIDEO' }).catch((e) => e);
+  it('valida campos e recusa tipo de registro desconhecido', async () => {
+    const erro = await iniciar({ titulo: 'x', url: 'ftp://site', tipo: 'AUDIO' }).catch((e) => e);
     expect(erro).toBeInstanceOf(ErroValidacao);
     expect(Object.keys(erro.detalhes.campos)).toEqual(['titulo', 'url', 'tipo']);
+  });
+
+  it('REQ09: vídeo é aceito, com limite de 10 min na solicitação de captura', async () => {
+    const r = await iniciar({ tipo: 'VIDEO' });
+    const { rows } = await pool.query(
+      `SELECT payload->'dados' AS dados FROM outbox WHERE payload->>'correlationId' = $1 AND tipo = 'CapturaSolicitada'`,
+      [r.id],
+    );
+    expect(rows[0].dados).toMatchObject({ tipo: 'VIDEO', duracaoMaximaSegundos: 600 });
   });
 
   it('saldo insuficiente → Recusado, sem solicitar captura', async () => {

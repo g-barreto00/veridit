@@ -82,7 +82,17 @@ export class ConsumidorEventos {
         await ch.bindQueue(`${fila}.dlq`, EXCHANGE_DLX, fila);
 
         await ch.prefetch(this.opcoes.prefetch ?? 10);
-        await ch.consume(fila, (msg) => msg && void this.tratar(ch, msg), { noAck: false });
+        await ch.consume(
+          fila,
+          (msg) =>
+            msg &&
+            // Canal fechado no meio do tratamento (parada, queda do broker): a mensagem fica sem ack e
+            // o broker a reentrega; a guarda de idempotência impede efeito duplicado.
+            void this.tratar(ch, msg).catch((erro) =>
+              this.log.warn('tratamento interrompido; a mensagem será reentregue', { fila, erro: String(erro) }),
+            ),
+          { noAck: false },
+        );
       },
     });
     await this.canal.waitForConnect();

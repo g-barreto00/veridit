@@ -24,7 +24,7 @@ A implementação segue a arquitetura definida por outra equipe no Trabalho II:
 | [docs/requisitos-entrega-final.md](docs/requisitos-entrega-final.md) | **Lista dos requisitos implementados** (13/16), como cada um funciona e onde está testado |
 | [docs/requisitos-sprint1.md](docs/requisitos-sprint1.md) | Detalhamento dos 6 requisitos da Sprint 1 |
 | [docs/arquitetura-implementada.md](docs/arquitetura-implementada.md) | Como cada ADR foi implementada, desvios e decisões de implementação |
-| [docs/adr/](docs/adr/README.md) | ADR-0011 (carimbo do tempo pelo FreeTSA, substituída) e ADR-0012 (troca pela DigiCert, aceita) |
+| [docs/adr/](docs/adr/README.md) | ADR-0011 (carimbo do tempo pelo FreeTSA, substituída) e ADR-0012 (troca pela DigiCert, aceita); reavaliação diante da nova demanda do cliente e ADRs 0013 a 0015 (organizações, isolamento, instalação própria) |
 | [docs/solid.md](docs/solid.md) | Onde cada princípio SOLID foi aplicado e por quê |
 | [docs/telas-implementadas/](docs/telas-implementadas/) | Capturas das telas, geradas pelo teste em navegador real |
 

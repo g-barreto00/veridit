@@ -1,5 +1,5 @@
 /** Texto gravado junto da evidência: como qualquer pessoa verifica o pacote sem a plataforma. */
-export function instrucoesVerificacao(hashManifesto: string): string {
+export function instrucoesVerificacao(hashManifesto: string, autoridade: string): string {
   return `VERIFICAÇÃO DA EVIDÊNCIA — Veridit
 ===================================
 
@@ -21,10 +21,11 @@ Arquivos:
 3) Assinatura da plataforma sobre o manifesto:
      openssl dgst -sha256 -verify chave-publica.pem -signature manifesto.sig manifesto.json
 
-4) Carimbo do tempo (data/hora em que o manifesto já existia):
+4) Carimbo do tempo emitido por ${autoridade} (data/hora em que o manifesto já existia):
      openssl ts -reply -in manifesto.tsr -text
-     openssl ts -verify -data manifesto.json -in manifesto.tsr -CAfile cacert.pem -untrusted tsa.crt
-   (cacert.pem e tsa.crt são publicados pela autoridade em https://freetsa.org)
+     openssl ts -verify -data manifesto.json -in manifesto.tsr -CAfile <certificados raiz do sistema>
+   O certificado da autoridade vem dentro do manifesto.tsr; a raiz dele está no repositório de
+   certificados do sistema (ex.: /etc/ssl/certs/ca-certificates.crt no Linux, /etc/ssl/cert.pem no macOS).
 
 Alterar qualquer byte de qualquer arquivo faz alguma destas verificações falhar.
 `;

@@ -28,7 +28,7 @@ const TIPOS_CONTEUDO: Record<string, string> = {
  *  1. SHA-256 de cada arquivo (conferido com o hash calculado pelo worker na captura);
  *  2. manifesto JSON canônico;
  *  3. assinatura do manifesto com a chave da plataforma no KMS;
- *  4. carimbo do tempo RFC 3161 sobre o hash do manifesto (FreeTSA — único desvio acordado);
+ *  4. carimbo do tempo RFC 3161 sobre o hash do manifesto (autoridade fora da ICP-Brasil — desvio das ADR-0011/0012);
  *  5. gravação de arquivos, manifesto, assinatura e carimbo no armazenamento WORM;
  *  6. cada passo registrado na cadeia de custódia.
  * Só depois disso publica EvidenciaSelada e o registro pode ir para Concluído.
@@ -122,7 +122,7 @@ export class SelarEvidencia {
       ['manifesto.sig', assinatura.assinatura, 'application/octet-stream'],
       ['manifesto.tsr', carimbo.resposta, 'application/timestamp-reply'],
       ['chave-publica.pem', Buffer.from(chavePublica), 'application/x-pem-file'],
-      ['VERIFICACAO.txt', Buffer.from(instrucoesVerificacao(hashManifesto)), 'text/plain; charset=utf-8'],
+      ['VERIFICACAO.txt', Buffer.from(instrucoesVerificacao(hashManifesto, carimbo.autoridade)), 'text/plain; charset=utf-8'],
     ];
     for (const [nome, conteudo, tipo] of extras) {
       versoes[prefixo + nome] = await this.armazenamento.gravarImutavel(prefixo + nome, conteudo, tipo);

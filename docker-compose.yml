@@ -192,8 +192,9 @@ services:
       KMS_CHAVE: alias/veridit-selagem
       BUCKET_TEMPORARIO: captura-temporaria
       BUCKET_EVIDENCIAS: evidencias
-      # Desvio acordado (ADR-0004): FreeTSA no lugar de uma ACT ICP-Brasil.
-      URL_CARIMBO_TEMPO: https://freetsa.org/tsr
+      # Desvio da ADR-0004: TSA pública RFC 3161 no lugar de uma ACT ICP-Brasil (ADR-0011).
+      # FreeTSA fora do ar desde 2026-12; trocado pela DigiCert (ADR-0012).
+      URL_CARIMBO_TEMPO: http://timestamp.digicert.com
       CHAVE_ORIGEM_CAPTURA: ebce0d3d9ce6558e492c615e2f91642d719136bf1fab105facbb4f391aa294e4
       URL_IDENTIDADE: http://identidade:3001
     depends_on:

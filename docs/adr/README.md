@@ -9,6 +9,7 @@ ADRs criadas na implementação (Trabalho III), com o de acordo da equipe autora
 | ADR | Decisão | Relação | Status |
 |---|---|---|---|
 | [0011](0011-carimbo-do-tempo-freetsa.md) | Carimbo do tempo pelo FreeTSA no lugar de ACT ICP-Brasil | Substitui parcialmente a ADR-0004 (passo 4) | Aceita |
+| [0012](0012-carimbo-do-tempo-digicert.md) | Troca o FreeTSA (fora do ar) pela DigiCert como autoridade de carimbo | Substitui a ADR-0011 | Proposta (aceitar em sala) |
 
 Regras da disciplina: ADRs são criadas, editadas e têm o status alterado somente em sala, nas sessões
 supervisionadas, com commit durante a sessão.

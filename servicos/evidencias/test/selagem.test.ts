@@ -36,6 +36,17 @@ describe('Carimbo do tempo RFC 3161', () => {
     expect(carimbo.conferir(resposta, sha('outro')).confere).toBe(false);
   });
 
+  it('lê uma resposta real da DigiCert (autoridade atual, ADR-0012)', () => {
+    const resposta = readFileSync(join(__dirname, 'fixtures/digicert-teste.tsr'));
+    const lido = lerResposta(resposta);
+    expect(lido.status).toBe(0);
+    expect(lido.hash.equals(sha('teste\n'))).toBe(true);
+    expect(lido.horario.toISOString()).toBe('2026-12-08T18:03:20.000Z');
+    const carimbo = new CarimboRfc3161('http://timestamp.digicert.com');
+    expect(carimbo.conferir(resposta, sha('teste\n')).confere).toBe(true);
+    expect(carimbo.conferir(resposta, sha('outro')).confere).toBe(false);
+  });
+
   it('monta requisição DER com o hash SHA-256', () => {
     const req = montarRequisicao(sha('x'), Buffer.from('0102030405060708', 'hex'));
     expect(req[0]).toBe(0x30);

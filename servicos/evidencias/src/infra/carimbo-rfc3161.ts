@@ -88,8 +88,8 @@ export function lerResposta(resposta: Buffer): { status: number; hash: Buffer; h
 }
 
 /**
- * Cliente de Carimbo do Tempo (C13). Desvio acordado com a equipe autora: FreeTSA (RFC 3161,
- * fora da ICP-Brasil) no lugar de uma ACT credenciada. Trocar a autoridade = trocar a URL.
+ * Cliente de Carimbo do Tempo (C13). Desvio da ADR-0004: autoridade pública RFC 3161 fora da
+ * ICP-Brasil no lugar de uma ACT credenciada (ADR-0011; troca do FreeTSA pela DigiCert na ADR-0012). Trocar a autoridade = trocar a URL.
  */
 export class CarimboRfc3161 implements CarimboTempo {
   constructor(

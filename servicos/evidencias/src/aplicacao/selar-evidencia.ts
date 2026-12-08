@@ -19,7 +19,7 @@ import { instrucoesVerificacao } from './instrucoes';
 
 const TIPOS_CONTEUDO: Record<string, string> = {
   IMAGEM: 'image/png',
-  VIDEO: 'video/webm',
+  VIDEO: 'video/mp4',
   METADADOS: 'application/json',
 };
 

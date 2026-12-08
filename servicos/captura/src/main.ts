@@ -12,6 +12,7 @@ import { AtenderSolicitacao, SessoesAtivas } from './aplicacao/atender-solicitac
 import { ColetorMetadados } from './aplicacao/coletor-metadados';
 import { FabricaNavegadoresDocker, enderecoNaRede } from './infra/navegador-docker';
 import { criarServidorSessoes } from './infra/servidor-sessoes';
+import { GravadorFfmpeg } from './infra/gravador-ffmpeg';
 import {
   ArmazenamentoS3,
   RegistroConexoesProxy,
@@ -66,6 +67,8 @@ async function iniciar() {
     publicador,
     sessoes,
     log,
+    // REQ09: vídeo da navegação, codificado com ffmpeg a partir do screencast.
+    new GravadorFfmpeg(env('FFMPEG', 'ffmpeg'), envNumero('VIDEO_QUADROS_POR_SEGUNDO', 10)),
   );
 
   await new ConsumidorEventos(broker, {

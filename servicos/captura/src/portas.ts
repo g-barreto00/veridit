@@ -38,3 +38,19 @@ export interface RegistroConexoes {
 export interface ResolvedorDns {
   resolver(hostname: string): Promise<string[]>;
 }
+
+/** Uma gravação em andamento (REQ09). Recebe os quadros da tela remota conforme mudam. */
+export interface Gravacao {
+  quadro(jpeg: Buffer): void;
+  /** Encerra e devolve o vídeo codificado. */
+  finalizar(): Promise<{ conteudo: Buffer; duracaoSegundos: number }>;
+  /** Descarta a gravação (sessão cancelada ou com falha). */
+  abortar(): void;
+}
+
+/** Codificador de vídeo da sessão (REQ09). Hoje ffmpeg → MP4/H.264. */
+export interface GravadorVideo {
+  readonly extensao: string;
+  readonly tipoConteudo: string;
+  iniciar(largura: number, altura: number): Gravacao;
+}

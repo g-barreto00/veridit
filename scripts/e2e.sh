@@ -83,8 +83,8 @@ REG=$(python3 -c 'import json; print(json.load(open("/tmp/resp.json"))["id"])')
 verificar "status aguardando sessão" AGUARDANDO_SESSAO "$(python3 -c 'import json; print(json.load(open("/tmp/resp.json"))["status"])')"
 req -H "authorization: Bearer $TOKEN" $GW/api/creditos/saldo >/dev/null
 verificar "1 crédito reservado" "4/1" "$(saldo)"
-VIDEO=$(json "titulo=Vídeo" url=exemplo.com tipo=VIDEO)
-verificar "vídeo ainda não disponível" 400 "$(req -X POST -H "authorization: Bearer $TOKEN" $GW/api/registros -d "$VIDEO")"
+TIPO_INVALIDO=$(json "titulo=Áudio" url=exemplo.com tipo=AUDIO)
+verificar "tipo de registro inválido" 400 "$(req -X POST -H "authorization: Bearer $TOKEN" $GW/api/registros -d "$TIPO_INVALIDO")"
 verificar "listar registros" 200 "$(req -H "authorization: Bearer $TOKEN" "$GW/api/registros?status=andamento")"
 verificar "total em andamento" 1 "$(python3 -c 'import json; print(json.load(open("/tmp/resp.json"))["total"])')"
 verificar "detalhar registro" 200 "$(req -H "authorization: Bearer $TOKEN" $GW/api/registros/$REG)"

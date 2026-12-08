@@ -205,6 +205,75 @@ if (emailConclusao) {
   verificar('e-mail traz o hash do manifesto e o link dos detalhes', msg.Text.includes(ev.corpo.hashManifesto) && msg.Text.includes(`/registros/${id}/detalhes`));
 }
 
+console.log('REQ09 — vídeo de navegação');
+function conectarSessao(registroId) {
+  const socket = abrirWs(registroId, token);
+  const msgs = [];
+  socket.on('message', (b) => {
+    const m = JSON.parse(String(b));
+    if (m.tipo !== 'quadro') msgs.push(m);
+  });
+  const aguardar = async (tipo, ms = 60_000) => {
+    const limite = Date.now() + ms;
+    while (Date.now() < limite) {
+      const i = msgs.findIndex((m) => m.tipo === tipo);
+      if (i >= 0) return msgs.splice(i, 1)[0];
+      await esperar(100);
+    }
+    return undefined;
+  };
+  const aberto = new Promise((r, j) => { socket.on('open', r); socket.on('error', j); });
+  return { socket, aguardar, aberto, enviar: (m) => socket.send(JSON.stringify(m)) };
+}
+const novoVideo = await api('POST', '/api/registros', { token, corpo: { titulo: 'Vídeo de navegação de teste', url: URL_ALVO, tipo: 'VIDEO' } });
+verificar('registro de vídeo iniciado', novoVideo.status === 202, String(novoVideo.status));
+const idVideo = novoVideo.corpo.id;
+const saldoReserva = (await api('GET', '/api/creditos/saldo', { token })).corpo;
+verificar('2 créditos reservados para o vídeo', saldoReserva.disponivel === 2 && saldoReserva.reservado === 2, `${saldoReserva.disponivel}/${saldoReserva.reservado}`);
+verificar('sessão de vídeo aberta', (await aguardarStatus(token, idVideo, 'EM_CAPTURA')) === 'EM_CAPTURA');
+
+const v1 = conectarSessao(idVideo);
+await v1.aberto;
+const prontaVideo = await v1.aguardar('pronta');
+verificar('sessão informa que está gravando', prontaVideo?.tipoRegistro === 'VIDEO' && !!prontaVideo?.gravandoDesde);
+await esperar(1500);
+v1.enviar({ tipo: 'rolar', x: 300, y: 300, deltaX: 0, deltaY: 300 });
+await esperar(1500);
+v1.socket.close();
+await esperar(2000); // a gravação continua sem ninguém conectado
+const v2 = conectarSessao(idVideo);
+await v2.aberto;
+await v2.aguardar('pronta');
+v2.enviar({ tipo: 'capturar' });
+verificar('captura de tela durante a gravação', !!(await v2.aguardar('captura')));
+v2.enviar({ tipo: 'concluir' });
+const fimVideo = await v2.aguardar('encerrada');
+verificar('gravação concluída', fimVideo?.resultado === 'concluida', fimVideo?.mensagem);
+
+const sv = await aguardarStatus(token, idVideo, 'CONCLUIDO', 90_000);
+verificar('vídeo selado (Concluído)', sv === 'CONCLUIDO', sv);
+const evVideo = (await api('GET', `/api/evidencias/${idVideo}`, { token })).corpo;
+const arqVideo = evVideo.arquivos?.find((a) => a.tipo === 'VIDEO');
+verificar('evidência tem 1 vídeo MP4 e 1 imagem', evVideo.quantidadeVideos === 1 && evVideo.quantidadeImagens === 1 && arqVideo?.nome === 'arquivos/video-001.mp4', arqVideo && `${arqVideo.tamanhoBytes} bytes`);
+verificar('vídeo íntegro na verificação', evVideo.verificacao?.valida === true && arqVideo?.integro === true);
+const zipVideo = Buffer.from(await (await fetch(`${GW}/api/evidencias/${idVideo}/pacote.zip`, { headers: { authorization: `Bearer ${token}` } })).arrayBuffer());
+verificar('vídeo incluído no .zip', zipVideo.includes(Buffer.from('arquivos/video-001.mp4')));
+const saldoFinal = (await api('GET', '/api/creditos/saldo', { token })).corpo;
+verificar('2 créditos consumidos', saldoFinal.disponivel === 2 && saldoFinal.reservado === 0, `${saldoFinal.disponivel}/${saldoFinal.reservado}`);
+
+console.log('REQ10 — e-mail de gravação concluída');
+let emailVideo;
+for (let i = 0; i < 40 && !emailVideo; i++) {
+  const busca = await (await fetch(`${MAILPIT}/api/v1/search?query=${encodeURIComponent(`subject:"Gravação de conteúdo concluída" ${idVideo}`)}`)).json();
+  emailVideo = busca.messages?.[0];
+  if (!emailVideo) await esperar(500);
+}
+verificar('e-mail "Gravação de conteúdo concluída" recebido', !!emailVideo, emailVideo?.Subject);
+if (emailVideo) {
+  const msg = await (await fetch(`${MAILPIT}/api/v1/message/${emailVideo.ID}`)).json();
+  verificar('e-mail informa o vídeo gravado', msg.Text.includes('1 vídeo gravado'));
+}
+
 console.log(falhas ? `\n${falhas} cenário(s) falharam.` : '\nTodos os cenários passaram.');
 console.log(`registroId=${id}`);
 process.exit(falhas ? 1 : 0);

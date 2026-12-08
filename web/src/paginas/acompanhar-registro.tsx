@@ -70,6 +70,7 @@ export function AcompanharRegistro() {
   if (!registro) return <div className="carregando">Carregando…</div>;
 
   const s = registro.status;
+  const creditos = registro.tipo === 'VIDEO' ? '2 créditos' : '1 crédito';
   const concluido = s === 'CONCLUIDO';
   const falhou = ['FALHOU', 'CANCELADO', 'RECUSADO'].includes(s);
   const fimCaptura = registro.historico?.find((h) => h.para === 'SELANDO')?.em;
@@ -100,8 +101,15 @@ export function AcompanharRegistro() {
           <ol className="etapas">
             <Etapa
               estado={fimCaptura ? 'feita' : falhou ? 'falha' : 'pendente'}
-              nome="Captura concluída"
-              desc={fimCaptura ? `${registro.quantidadeImagens ?? evidencia?.quantidadeImagens ?? ''} ${concluido ? 'imagens · ' : ''}${dataHora(fimCaptura)}` : 'Não concluída'}
+              nome={registro.tipo === 'VIDEO' ? 'Gravação concluída' : 'Captura concluída'}
+              desc={
+                fimCaptura
+                  ? `${concluido ? `${[
+                      (registro.quantidadeVideos ?? 0) > 0 && `${registro.quantidadeVideos} vídeo${registro.quantidadeVideos === 1 ? '' : 's'}`,
+                      `${registro.quantidadeImagens ?? 0} ${registro.quantidadeImagens === 1 ? 'imagem' : 'imagens'}`,
+                    ].filter(Boolean).join(' e ')} · ` : ''}${dataHora(fimCaptura)}`
+                  : 'Não concluída'
+              }
             />
             <Etapa
               estado={fimCaptura ? selando : 'pendente'}
@@ -160,10 +168,10 @@ export function AcompanharRegistro() {
             <h3><Coins size={20} color="var(--laranja)" /> Créditos</h3>
             <p>
               {concluido
-                ? '1 crédito consumido na conclusão do registro.'
+                ? `${creditos} consumido${creditos === '1 crédito' ? '' : 's'} na conclusão do registro.`
                 : falhou
                   ? 'A reserva de créditos foi devolvida para o seu saldo.'
-                  : '1 crédito reservado. Ele será consumido quando a selagem terminar; se algo falhar, volta para o seu saldo.'}
+                  : `${creditos} reservado${creditos === '1 crédito' ? '' : 's'}. A reserva é consumida quando a selagem terminar; se algo falhar, volta para o seu saldo.`}
             </p>
             {falhou && <Link to="/registros/novo" className="botao secundario">Novo registro</Link>}
           </div>

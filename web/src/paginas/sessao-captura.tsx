@@ -26,7 +26,7 @@ const AGUARDANDO = ['INICIADO', 'CREDITOS_RESERVADOS', 'AGUARDANDO_SESSAO'];
 const mmss = (s: number) => `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
 
 /**
- * Tela 11 — Sessão de captura (REQ08, REQ11; ADR-0003). O navegador roda isolado no servidor;
+ * Tela 11 — Sessão de captura (REQ08, REQ09, REQ11; ADR-0003). O navegador roda isolado no servidor;
  * esta tela só mostra os quadros da tela remota e envia mouse, teclado e comandos.
  */
 export function SessaoCaptura() {
@@ -45,6 +45,8 @@ export function SessaoCaptura() {
   const [concluindo, setConcluindo] = useState(false);
   const [aviso, setAviso] = useState('');
   const [mensagemFim, setMensagemFim] = useState('');
+  const [gravandoDesde, setGravandoDesde] = useState<number | null>(null);
+  const [agora, setAgora] = useState(Date.now());
 
   const enviar = useCallback((msg: object) => {
     if (ws.current?.readyState === WebSocket.OPEN) ws.current.send(JSON.stringify(msg));
@@ -92,6 +94,9 @@ export function SessaoCaptura() {
           break;
         }
         case 'pronta':
+          if (m.gravandoDesde) setGravandoDesde(new Date(m.gravandoDesde).getTime());
+          if (m.url) setUrl(m.url);
+          break;
         case 'navegacao':
           if (m.url) setUrl(m.url);
           break;
@@ -140,6 +145,13 @@ export function SessaoCaptura() {
 
   useEffect(() => () => ws.current?.close(), []);
 
+  // Relógio do indicador de gravação (REQ09).
+  useEffect(() => {
+    if (gravandoDesde === null || fase === 'encerrada') return;
+    const t = setInterval(() => setAgora(Date.now()), 1000);
+    return () => clearInterval(t);
+  }, [gravandoDesde, fase]);
+
   // 3) Entrada do usuário → navegador remoto.
   const ponto = (e: { clientX: number; clientY: number }) => {
     const r = canvas.current!.getBoundingClientRect();
@@ -186,6 +198,8 @@ export function SessaoCaptura() {
 
   const meta = capturas.at(-1)?.metadados;
   const ativa = fase === 'ativa';
+  const video = registro?.tipo === 'VIDEO';
+  const podeConcluir = video || capturas.length > 0;
 
   return (
     <div className="sessao">
@@ -197,14 +211,20 @@ export function SessaoCaptura() {
             Registro #{id.slice(0, 8).toUpperCase()} · sessão isolada{restante !== null && ` · expira em ${Math.ceil(restante / 60)} min`}
           </div>
         </div>
+        {ativa && video && gravandoDesde !== null && (
+          <span className="relogio gravando" title="A navegação está sendo gravada em vídeo">
+            <span className="ponto-gravacao" /> Gravando {mmss(Math.max(0, Math.floor((agora - gravandoDesde) / 1000)))}
+          </span>
+        )}
         {ativa && restante !== null && (
-          <span className="relogio"><span className="ponto-vivo" /> Sessão ativa {mmss(restante)}</span>
+          <span className="relogio"><span className="ponto-vivo" /> {video ? 'Limite' : 'Sessão ativa'} {mmss(restante)}</span>
         )}
         <button className="botao secundario" onClick={capturar} disabled={!ativa || capturando}>
           {capturando ? <Loader2 size={18} className="girando" /> : <Camera size={18} />} Capturar tela
         </button>
-        <button className="botao destaque" onClick={concluir} disabled={!ativa || concluindo || capturas.length === 0} title={capturas.length === 0 ? 'Faça ao menos uma captura de tela' : ''}>
-          {concluindo ? <Loader2 size={18} className="girando" /> : <Check size={18} />} Concluir registro
+        <button className="botao destaque" onClick={concluir} disabled={!ativa || concluindo || !podeConcluir} title={podeConcluir ? '' : 'Faça ao menos uma captura de tela'}>
+          {concluindo ? <Loader2 size={18} className="girando" /> : <Check size={18} />}{' '}
+          {video ? (concluindo ? 'Finalizando vídeo…' : 'Concluir gravação') : 'Concluir registro'}
         </button>
         <button className="botao secundario" onClick={() => void cancelar()} disabled={fase === 'encerrada'}>Cancelar</button>
       </header>
@@ -282,7 +302,13 @@ export function SessaoCaptura() {
           <h2>Capturas desta sessão</h2>
           {aviso && <div className="alerta erro">{aviso}</div>}
           <div className="miniaturas">
-            {capturas.length === 0 && <p style={{ color: 'var(--suave)', fontSize: 14, margin: 0 }}>Navegue até o conteúdo e clique em <strong>Capturar tela</strong>.</p>}
+            {video && (
+              <div className="alerta info" style={{ marginBottom: 12 }}>
+                <strong>Vídeo de navegação.</strong> Tudo o que aparece na tela está sendo gravado. Quando terminar, clique em{' '}
+                <strong>Concluir gravação</strong>. Ao atingir 10 minutos, a gravação é concluída automaticamente.
+              </div>
+            )}
+            {capturas.length === 0 && !video && <p style={{ color: 'var(--suave)', fontSize: 14, margin: 0 }}>Navegue até o conteúdo e clique em <strong>Capturar tela</strong>.</p>}
             {capturas.map((c) => (
               <div className="miniatura" key={c.numero}>
                 <span className="quadro">{c.miniatura && <img src={c.miniatura} alt="" />}</span>

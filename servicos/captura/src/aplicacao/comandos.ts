@@ -37,8 +37,9 @@ const numero = (v: unknown, max = 10_000) => Math.max(-max, Math.min(max, Number
 const TECLAS_MODIFICADORAS = ['Shift', 'Control', 'Alt', 'Meta'];
 
 /**
- * Tabela de comandos da sessão (SOLID: aberto/fechado). A gravação de vídeo (REQ09, sprint 2)
- * entra como novos comandos ("iniciarGravacao", "pararGravacao"), sem alterar a sessão.
+ * Tabela de comandos da sessão (SOLID: aberto/fechado): um comando novo é uma entrada nova,
+ * sem alterar a sessão. A gravação de vídeo (REQ09) não precisou de comando próprio: no modo
+ * VIDEO ela começa com a sessão e termina no "concluir".
  */
 export const COMANDOS: { [T in Comando['tipo']]: Executor<Extract<Comando, { tipo: T }>> } = {
   mouse: async ({ pagina }, c) => {

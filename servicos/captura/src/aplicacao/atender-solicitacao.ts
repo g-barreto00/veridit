@@ -1,7 +1,7 @@
 import { createHmac, randomBytes, randomUUID } from 'node:crypto';
 import { jsonCanonico, type CapturaConcluida, type CapturaSolicitada } from '@veridit/contratos';
 import { criarEvento, type ContextoConsumo, type PublicadorEventos, type Registrador } from '@veridit/mensageria';
-import type { ArmazenamentoTemporario, FabricaNavegadores } from '../portas';
+import type { ArmazenamentoTemporario, FabricaNavegadores, GravadorVideo } from '../portas';
 import type { ColetorMetadados } from './coletor-metadados';
 import { SessaoCaptura } from './sessao-captura';
 
@@ -52,6 +52,7 @@ export class AtenderSolicitacao {
     private readonly publicador: PublicadorEventos,
     private readonly sessoes: SessoesAtivas,
     private readonly log: Registrador,
+    private readonly gravador?: GravadorVideo,
   ) {}
 
   async executar(pedido: CapturaSolicitada, ctx: Pick<ContextoConsumo, 'reentregue'>): Promise<void> {
@@ -82,6 +83,7 @@ export class AtenderSolicitacao {
         usuarioId: pedido.dados.usuarioId,
         sessaoId,
         token: randomBytes(32).toString('base64url'),
+        tipo: pedido.dados.tipo ?? 'TELA',
         urlInicial: pedido.dados.urlInicial,
         duracaoMaximaMs: pedido.dados.duracaoMaximaSegundos * 1000,
         ociosidadeMaximaMs: this.config.ociosidadeMaximaMs,
@@ -90,6 +92,7 @@ export class AtenderSolicitacao {
       this.armazenamento,
       this.criarColetor(navegador.ip),
       this.log,
+      this.gravador,
     );
 
     try {

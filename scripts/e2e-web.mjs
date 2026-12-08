@@ -191,6 +191,27 @@ try {
   await pagina.getByRole('button', { name: 'Entrar' }).click();
   await pagina.waitForURL('**/registros');
   ok('entra com a nova senha', true);
+
+  console.log('Telas 10/11 — vídeo de navegação (REQ09)');
+  await pagina.getByRole('link', { name: 'Novo registro' }).first().click();
+  await pagina.getByLabel('Endereço do site').fill(URL_ALVO);
+  await pagina.getByLabel('Título do registro').fill('Vídeo de teste pela interface');
+  await pagina.getByRole('button', { name: /Vídeo de navegação/ }).click();
+  ok('custo do vídeo exibido (2 créditos)', await pagina.getByText('− 2').isVisible());
+  await foto('10-novo-registro-video');
+  await pagina.getByRole('button', { name: 'Iniciar registro' }).click();
+  await pagina.locator('.relogio.gravando').waitFor({ timeout: 90_000 });
+  ok('sessão mostra que está gravando', true);
+  await pagina.waitForTimeout(3000);
+  await foto('11-sessao-gravando');
+  await pagina.getByRole('button', { name: 'Concluir gravação' }).click();
+  await pagina.getByText('Evidência selada').waitFor({ timeout: 90_000 });
+  ok('vídeo selado', await pagina.getByText('Gravação concluída').isVisible());
+  await pagina.getByRole('link', { name: 'Ver detalhes e baixar' }).first().click();
+  await pagina.getByText('Evidência íntegra').waitFor({ timeout: 15_000 });
+  ok('detalhes mostram 1 vídeo', await pagina.getByText('1 vídeo', { exact: true }).isVisible());
+  ok('arquivo de vídeo listado', await pagina.getByText('arquivos/video-001.mp4').isVisible());
+  await foto('13-detalhes-registro-video');
 } catch (e) {
   falhas++;
   console.log(`  FALHA inesperada: ${e.message.split('\n')[0]}`);

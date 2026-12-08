@@ -7,7 +7,7 @@ import { useSessao } from '../sessao';
 
 const EM_ANDAMENTO = ['INICIADO', 'CREDITOS_RESERVADOS', 'AGUARDANDO_SESSAO', 'EM_CAPTURA', 'SELANDO'];
 
-const ROTULO_TIPO = { IMAGEM: 'Imagem (PNG)', VIDEO: 'Vídeo', METADADOS: 'Metadados técnicos (JSON)' } as const;
+const ROTULO_TIPO = { IMAGEM: 'Imagem (PNG)', VIDEO: 'Vídeo (MP4)', METADADOS: 'Metadados técnicos (JSON)' } as const;
 
 export function tamanho(bytes: number) {
   if (bytes < 1024) return `${bytes} B`;

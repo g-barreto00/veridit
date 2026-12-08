@@ -1,9 +1,9 @@
 import { createHash } from 'node:crypto';
 import type { BrowserContext, CDPSession, Page } from 'playwright-core';
 import type { WebSocket } from 'ws';
-import type { ArtefatoCapturado, MetadadosTecnicos } from '@veridit/contratos';
+import type { ArtefatoCapturado, MetadadosTecnicos, TipoRegistro } from '@veridit/contratos';
 import type { Registrador } from '@veridit/mensageria';
-import type { ArmazenamentoTemporario, NavegadorEfemero } from '../portas';
+import type { ArmazenamentoTemporario, Gravacao, GravadorVideo, NavegadorEfemero } from '../portas';
 import type { ColetorMetadados } from './coletor-metadados';
 import { COMANDOS, type Comando, type ContextoComando } from './comandos';
 
@@ -16,6 +16,8 @@ export interface DadosSessao {
   usuarioId: string;
   sessaoId: string;
   token: string;
+  /** TELA: capturas de tela (REQ11). VIDEO: grava a navegação desde o início (REQ09). */
+  tipo: TipoRegistro;
   urlInicial: string;
   duracaoMaximaMs: number;
   /** Sem ninguém conectado por este tempo, a sessão é encerrada como abandonada. */
@@ -41,7 +43,10 @@ export class SessaoCaptura {
   private readonly timers: NodeJS.Timeout[] = [];
   private temporizadorOcioso?: NodeJS.Timeout;
   private capturando = false;
+  private concluindo = false;
   private encerrada = false;
+  private gravacao?: Gravacao;
+  private inicioGravacao?: Date;
   private inicio = new Date();
   private resolver!: (r: ResultadoSessao) => void;
 
@@ -54,7 +59,12 @@ export class SessaoCaptura {
     private readonly armazenamento: ArmazenamentoTemporario,
     private readonly coletor: ColetorMetadados,
     private readonly log: Registrador,
+    private readonly gravador?: GravadorVideo,
   ) {}
+
+  get gravando() {
+    return !!this.gravacao;
+  }
 
   async iniciar(): Promise<void> {
     this.contexto = await this.navegador.navegador.newContext({
@@ -85,7 +95,16 @@ export class SessaoCaptura {
       this.log.warn('falha ao abrir URL inicial', { registroId: this.dados.registroId, erro: String(e) });
     });
 
-    this.timers.push(setTimeout(() => void this.falhar('Duração máxima da sessão atingida'), this.dados.duracaoMaximaMs));
+    if (this.dados.tipo === 'VIDEO') await this.iniciarGravacao();
+
+    this.timers.push(
+      setTimeout(() => {
+        // Vídeo: ao atingir o limite contratado, a gravação é concluída e selada (não se perde).
+        if (this.gravacao) {
+          void this.concluir().catch((e) => this.falhar(`Falha ao concluir a gravação: ${e instanceof Error ? e.message : e}`));
+        } else void this.falhar('Duração máxima da sessão atingida');
+      }, this.dados.duracaoMaximaMs),
+    );
     this.timers.push(
       setInterval(() => {
         this.enviar({ tipo: 'tempo', restanteSegundos: this.restanteSegundos() });
@@ -108,7 +127,8 @@ export class SessaoCaptura {
     ws.on('close', () => {
       if (this.cliente !== ws) return;
       this.cliente = undefined;
-      void this.cdp?.send('Page.stopScreencast').catch(() => undefined);
+      // Gravando, o screencast continua: o vídeo não pode depender de alguém estar olhando.
+      if (!this.gravacao) void this.cdp?.send('Page.stopScreencast').catch(() => undefined);
       this.armarOciosidade();
     });
 
@@ -118,6 +138,8 @@ export class SessaoCaptura {
       largura: VIEWPORT.width,
       altura: VIEWPORT.height,
       capturas: this.artefatos.filter((a) => a.tipo === 'IMAGEM').length,
+      tipoRegistro: this.dados.tipo,
+      gravandoDesde: this.inicioGravacao?.toISOString(),
     });
     this.enviar({ tipo: 'tempo', restanteSegundos: this.restanteSegundos() });
     await this.iniciarScreencast();
@@ -128,6 +150,7 @@ export class SessaoCaptura {
     if (!this.cdp) {
       this.cdp = await this.contexto.newCDPSession(this.pagina);
       this.cdp.on('Page.screencastFrame', ({ data, sessionId }) => {
+        this.gravacao?.quadro(Buffer.from(data, 'base64'));
         // Contrapressão: se o cliente está atrasado, descarta o quadro (o próximo virá atualizado).
         if (this.cliente && this.cliente.bufferedAmount < 1_000_000) this.enviar({ tipo: 'quadro', imagem: data });
         void this.cdp?.send('Page.screencastFrameAck', { sessionId }).catch(() => undefined);
@@ -148,6 +171,38 @@ export class SessaoCaptura {
     }
   }
   private iniciosScreencast = 0;
+
+  /** REQ09 — inicia a gravação de vídeo da navegação, a partir do screencast. */
+  private async iniciarGravacao() {
+    if (!this.gravador) throw new Error('Este worker não tem gravador de vídeo configurado');
+    this.gravacao = this.gravador.iniciar(VIEWPORT.width, VIEWPORT.height);
+    this.inicioGravacao = new Date();
+    await this.iniciarScreencast();
+    this.log.info('gravação de vídeo iniciada', { registroId: this.dados.registroId });
+  }
+
+  /** REQ09 — encerra a gravação e envia o vídeo ao bucket temporário. */
+  private async finalizarGravacao(): Promise<{ artefato: ArtefatoCapturado; duracaoSegundos: number }> {
+    const gravacao = this.gravacao!;
+    this.gravacao = undefined;
+    await this.cdp?.send('Page.stopScreencast').catch(() => undefined);
+    const { conteudo, duracaoSegundos } = await gravacao.finalizar();
+    const nomeArquivo = `video-001.${this.gravador!.extensao}`;
+    const chave = `${this.dados.registroId}/${nomeArquivo}`;
+    await this.armazenamento.enviar(chave, conteudo, this.gravador!.tipoConteudo);
+    return {
+      artefato: {
+        chave,
+        nomeArquivo,
+        tipo: 'VIDEO',
+        tamanhoBytes: conteudo.length,
+        sha256: sha256(conteudo),
+        capturadoEm: new Date().toISOString(),
+        url: this.pagina?.url() || this.dados.urlInicial,
+      },
+      duracaoSegundos,
+    };
+  }
 
   private async aoMensagem(bruto: string) {
     let cmd: Comando;
@@ -220,11 +275,19 @@ export class SessaoCaptura {
     }
   }
 
-  /** REQ11 — Concluir captura de tela: grava os metadados e entrega o resultado. */
+  /** REQ11 / REQ09 — Concluir a captura de tela ou a gravação: grava os metadados e entrega o resultado. */
   private async concluir() {
-    if (this.encerrada) return;
-    if (!this.artefatos.some((a) => a.tipo === 'IMAGEM')) {
+    if (this.encerrada || this.concluindo) return;
+    if (this.dados.tipo !== 'VIDEO' && !this.artefatos.some((a) => a.tipo === 'IMAGEM')) {
       throw new Error('Faça ao menos uma captura de tela antes de concluir');
+    }
+    this.concluindo = true;
+    let video: Awaited<ReturnType<SessaoCaptura['finalizarGravacao']>> | undefined;
+    try {
+      if (this.gravacao) video = await this.finalizarGravacao();
+    } catch (e) {
+      this.concluindo = false;
+      throw e;
     }
     const fim = new Date();
     const conteudo = Buffer.from(
@@ -236,6 +299,9 @@ export class SessaoCaptura {
           inicio: this.inicio.toISOString(),
           fim: fim.toISOString(),
           capturas: this.artefatos.map((a, i) => ({ ...a, metadados: this.metadados[i] })),
+          ...(video && {
+            video: { ...video.artefato, inicioGravacao: this.inicioGravacao?.toISOString(), duracaoSegundos: video.duracaoSegundos },
+          }),
         },
         null,
         2,
@@ -245,6 +311,7 @@ export class SessaoCaptura {
     await this.armazenamento.enviar(chave, conteudo, 'application/json');
     const artefatos: ArtefatoCapturado[] = [
       ...this.artefatos,
+      ...(video ? [video.artefato] : []),
       {
         chave,
         nomeArquivo: 'metadados.json',
@@ -265,6 +332,8 @@ export class SessaoCaptura {
   private async encerrar(resultado: ResultadoSessao, mensagem: string) {
     if (this.encerrada) return;
     this.encerrada = true;
+    this.gravacao?.abortar();
+    this.gravacao = undefined;
     this.timers.forEach(clearTimeout);
     if (this.temporizadorOcioso) clearTimeout(this.temporizadorOcioso);
     this.enviar({ tipo: 'encerrada', resultado: resultado.tipo, mensagem });

@@ -28,6 +28,8 @@ RUN npm install --omit=dev --omit=peer --install-links --no-package-lock --no-au
 
 FROM node:22-slim
 ENV NODE_ENV=production
+# ffmpeg: codifica o vídeo de navegação (REQ09) a partir dos quadros do screencast.
+RUN apt-get update && apt-get install -y --no-install-recommends ffmpeg && rm -rf /var/lib/apt/lists/*
 WORKDIR /app
 COPY --from=build /saida /app
 # Roda como root apenas para acessar o socket do Docker e criar os navegadores efêmeros.

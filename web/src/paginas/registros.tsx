@@ -155,7 +155,9 @@ export function NovoRegistro() {
   const [erros, setErros] = useState<Record<string, string>>({});
   const [erro, setErro] = useState('');
   const [enviando, setEnviando] = useState(false);
-  const custo = 1;
+  const [tipo, setTipo] = useState<'TELA' | 'VIDEO'>('TELA');
+  // Política de consumo (ADR-0008): tela 1 crédito; vídeo 2 créditos, até 10 min (1 a cada 5 min).
+  const custo = tipo === 'VIDEO' ? 2 : 1;
 
   async function enviar(e: FormEvent) {
     e.preventDefault();
@@ -163,7 +165,7 @@ export function NovoRegistro() {
     setErros({});
     setEnviando(true);
     try {
-      const r = await api.requisitar<{ id: string }>('POST', '/api/registros', { url, titulo, tipo: 'TELA' });
+      const r = await api.requisitar<{ id: string }>('POST', '/api/registros', { url, titulo, tipo });
       atualizarSaldo();
       navegar(`/registros/${r.id}/sessao`);
     } catch (err) {
@@ -182,7 +184,7 @@ export function NovoRegistro() {
           <h1>Novo registro</h1>
           <p className="subtitulo">Informe o site e escolha o que será registrado.</p>
         </div>
-        <span className="etiqueta-req">REQ08 · Apêndice A</span>
+        <span className="etiqueta-req">REQ08 · REQ09 · Apêndice A</span>
       </div>
       <div className="grade-lateral">
         <form className="cartao" onSubmit={enviar}>
@@ -191,15 +193,15 @@ export function NovoRegistro() {
           <Campo rotulo="Título do registro" name="titulo" required placeholder="Publicação em rede social · perfil público" value={titulo} onChange={(e) => setTitulo(e.target.value)} erro={erros.titulo} dica="Usado no relatório e na listagem." />
           <div className="campo"><label>O que você quer registrar? *</label></div>
           <div className="tipos">
-            <button type="button" className="tipo ativo">
+            <button type="button" className={`tipo${tipo === 'TELA' ? ' ativo' : ''}`} aria-pressed={tipo === 'TELA'} onClick={() => setTipo('TELA')}>
               <div className="tipo-topo"><span className="tipo-icone"><Camera size={20} /></span>Captura de tela</div>
               <p>Imagens da página no estado atual. Você pode capturar várias telas.</p>
               <span className="custo">1 crédito</span>
             </button>
-            <button type="button" className="tipo" disabled title="Vídeo de navegação (REQ09): próxima versão">
+            <button type="button" className={`tipo${tipo === 'VIDEO' ? ' ativo' : ''}`} aria-pressed={tipo === 'VIDEO'} onClick={() => setTipo('VIDEO')}>
               <div className="tipo-topo"><span className="tipo-icone"><Video size={20} /></span>Vídeo de navegação</div>
-              <p>Grava a sua navegação pelo site, com cliques e rolagem.</p>
-              <span className="custo" style={{ color: 'var(--suave)' }}>Disponível na próxima versão</span>
+              <p>Grava a sua navegação pelo site, com cliques e rolagem. Você também pode capturar telas durante a gravação.</p>
+              <span className="custo">2 créditos · até 10 min (1 crédito a cada 5 min)</span>
             </button>
           </div>
           <div className="explicacao">

@@ -15,8 +15,17 @@ import { ESTADOS_SESSAO_ATIVA, Registro } from '../dominio/registro';
 export const MAX_SESSOES_SIMULTANEAS = 2; // ADR-0009
 export const DURACAO_MAXIMA_SESSAO_S = 30 * 60; // ADR-0003
 
-/** Tipos habilitados nesta versão. O vídeo de navegação (REQ09) entra na sprint 2. */
-const TIPOS_HABILITADOS: TipoRegistro[] = ['TELA'];
+/**
+ * Duração máxima por tipo. Vídeo (REQ09): "1 crédito a cada 5 min" (tela 10). A política de
+ * consumo reserva 2 créditos para VIDEO (ADR-0008), o que cobre até 10 minutos de gravação;
+ * ao atingir o limite, o worker conclui e sela a gravação.
+ */
+export const DURACAO_MAXIMA_POR_TIPO_S: Record<TipoRegistro, number> = {
+  TELA: DURACAO_MAXIMA_SESSAO_S,
+  VIDEO: 10 * 60,
+};
+
+const TIPOS_HABILITADOS: TipoRegistro[] = ['TELA', 'VIDEO'];
 
 export interface DadosNovoRegistro {
   usuarioId: string;
@@ -59,7 +68,7 @@ export class IniciarRegistro {
     if (!url) erros.url = 'Informe um endereço de site válido (http ou https)';
     if (!['TELA', 'VIDEO'].includes(dados.tipo)) erros.tipo = 'Escolha captura de tela ou vídeo de navegação';
     else if (!TIPOS_HABILITADOS.includes(dados.tipo as TipoRegistro)) {
-      erros.tipo = 'O vídeo de navegação estará disponível na próxima versão';
+      erros.tipo = 'Tipo de registro indisponível';
     }
     if (Object.keys(erros).length) throw new ErroValidacao('Dados inválidos', { campos: erros });
     const tipo = dados.tipo as TipoRegistro;
@@ -118,7 +127,7 @@ export class IniciarRegistro {
             tipo,
             titulo: r.estado.titulo,
             urlInicial: r.estado.url,
-            duracaoMaximaSegundos: DURACAO_MAXIMA_SESSAO_S,
+            duracaoMaximaSegundos: DURACAO_MAXIMA_POR_TIPO_S[r.estado.tipo],
           },
           { correlationId: r.id, origem: 'registros' },
         ),

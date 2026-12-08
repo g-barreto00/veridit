@@ -264,3 +264,8 @@ h2 { font-size: 18px; font-weight: 700; margin: 0 0 12px; }
 .cartao p:last-child { margin-bottom: 0; }
 .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; word-break: break-all; }
 .carregando { display: grid; place-items: center; height: 100%; color: var(--suave); }
+
+/* REQ09 — indicador de gravação na sessão */
+.relogio.gravando { color: #fecaca; }
+.ponto-gravacao { width: 10px; height: 10px; border-radius: 50%; background: #ef4444; display: inline-block; animation: piscar 1.2s ease-in-out infinite; }
+@keyframes piscar { 50% { opacity: 0.25; } }

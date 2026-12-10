@@ -48,7 +48,11 @@ export function DetalhesRegistro() {
         if (!ativo) return;
         setRegistro(r);
         if (r.status !== 'CONCLUIDO') return setEvidencia(null);
-        const ev = await api.requisitar<Evidencia>('GET', `/api/evidencias/${id}`).catch(() => null);
+        const ev = await api.requisitar<Evidencia>('GET', `/api/evidencias/${id}`).catch((e) => {
+          // 410: registro selado, mas os arquivos sumiram do armazenamento (LocalStack reiniciado).
+          if (ativo && e instanceof ErroApi && e.status === 410) setErro(e.message);
+          return null;
+        });
         if (ativo) setEvidencia(ev);
       })
       .catch(() => ativo && setErro('Registro não encontrado.'));

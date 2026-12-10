@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { PassThrough } from 'node:stream';
 import { inflateRawSync } from 'node:zlib';
 import { GerarPacoteZip } from '../src/aplicacao/gerar-pacote-zip';
+import { EvidenciaIndisponivel } from '../src/dominio/erros';
 import type { ArmazenamentoEvidencias, EvidenciaSelada, RepositorioEvidencias } from '../src/dominio/portas';
 import { EmpacotadorArchiver } from '../src/infra/empacotador-archiver';
 
@@ -82,7 +83,8 @@ describe('REQ15 — pacote .zip do registro', () => {
     );
     expect(arquivos[`${pasta}arquivos/captura-001.png`].toString()).toBe('png-1');
     expect(arquivos[`${pasta}manifesto.sig`]).toEqual(Buffer.from([1, 2, 3]));
-    expect(lidos).toHaveLength(Object.keys(objetos).length);
+    // O manifesto é lido duas vezes: na conferência antes do envio e dentro do pacote.
+    expect(new Set(lidos).size).toBe(Object.keys(objetos).length);
   });
 
   it('não entrega a evidência de outro usuário', async () => {
@@ -95,8 +97,11 @@ describe('REQ15 — pacote .zip do registro', () => {
     const { caso } = montar();
     const pacote = await caso.executar('dono', REGISTRO);
     const quebrado = new GerarPacoteZip(
-      { buscar: async () => ({ registroId: REGISTRO, usuarioId: 'dono', prefixoWorm: `${REGISTRO}/`, versoesWorm: { [`${REGISTRO}/a`]: '1' } }) } as unknown as RepositorioEvidencias,
-      { lerImutavel: async () => Promise.reject(new Error('S3 indisponível')) } as unknown as ArmazenamentoEvidencias,
+      { buscar: async () => ({ registroId: REGISTRO, usuarioId: 'dono', prefixoWorm: `${REGISTRO}/`, versoesWorm: { [`${REGISTRO}/a`]: '1', [`${REGISTRO}/manifesto.json`]: '1' } }) } as unknown as RepositorioEvidencias,
+      {
+        lerImutavel: async (chave: string) =>
+          chave.endsWith('manifesto.json') ? Buffer.from('{}') : Promise.reject(new Error('S3 indisponível')),
+      } as unknown as ArmazenamentoEvidencias,
       new EmpacotadorArchiver(),
     );
     expect(pacote).toBeDefined();
@@ -104,5 +109,14 @@ describe('REQ15 — pacote .zip do registro', () => {
     const destino = new PassThrough();
     destino.resume();
     await expect(p!.escrever(destino)).rejects.toThrow('S3 indisponível');
+  });
+
+  it('recusa antes de enviar qualquer byte quando os arquivos sumiram do armazenamento', async () => {
+    const vazio = new GerarPacoteZip(
+      { buscar: async () => ({ registroId: REGISTRO, usuarioId: 'dono', prefixoWorm: `${REGISTRO}/`, versoesWorm: {} }) } as unknown as RepositorioEvidencias,
+      { lerImutavel: async (chave: string) => Promise.reject(new EvidenciaIndisponivel(chave)) } as unknown as ArmazenamentoEvidencias,
+      new EmpacotadorArchiver(),
+    );
+    await expect(vazio.executar('dono', REGISTRO)).rejects.toBeInstanceOf(EvidenciaIndisponivel);
   });
 });

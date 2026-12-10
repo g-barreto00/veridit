@@ -3,6 +3,8 @@ import { join } from 'node:path';
 import {
   Controller,
   Get,
+  HttpException,
+  HttpStatus,
   Inject,
   Module,
   NotFoundException,
@@ -29,7 +31,7 @@ import { GerarPacoteZip } from './aplicacao/gerar-pacote-zip';
 import { GerarRelatorio } from './aplicacao/gerar-relatorio';
 import { SelarEvidencia } from './aplicacao/selar-evidencia';
 import { VerificarEvidencia } from './aplicacao/verificar-evidencia';
-import { FalhaDefinitiva } from './dominio/erros';
+import { EvidenciaIndisponivel, FalhaDefinitiva } from './dominio/erros';
 import { ArmazenamentoS3, AssinadorKms, VerificadorOrigemHmac, criarKms, criarS3 } from './infra/adaptadores';
 import { CarimboRfc3161 } from './infra/carimbo-rfc3161';
 import { DiretorioIdentidadeHttp } from './infra/diretorio-identidade-http';
@@ -58,13 +60,29 @@ interface Casos {
   relatorio: GerarRelatorio;
 }
 
+/** Arquivos selados que sumiram do armazenamento viram 410, com uma mensagem que explica o motivo. */
+function seIndisponivel(erro: unknown): never {
+  if (erro instanceof EvidenciaIndisponivel) {
+    log.error('arquivos da evidência indisponíveis', { erro: erro.message });
+    throw new HttpException(
+      {
+        mensagem:
+          'Os arquivos desta evidência não estão mais no armazenamento. No ambiente de desenvolvimento, ' +
+          'o armazenamento de teste (LocalStack) apaga os arquivos quando reinicia. Faça um novo registro.',
+      },
+      HttpStatus.GONE,
+    );
+  }
+  throw erro;
+}
+
 @Controller('evidencias')
 class EvidenciasControlador {
   constructor(@Inject(CASOS) private readonly casos: Casos) {}
 
   @Get(':registroId')
   async verificar(@Req() req: Request, @Param('registroId') registroId: string) {
-    const r = await this.casos.verificar.executar(usuarioAutenticado(req), registroId);
+    const r = await this.casos.verificar.executar(usuarioAutenticado(req), registroId).catch(seIndisponivel);
     if (!r) throw new NotFoundException('Evidência não encontrada');
     return r;
   }
@@ -72,7 +90,7 @@ class EvidenciasControlador {
   /** REQ14 — relatório do registro em PDF. */
   @Get(':registroId/relatorio.pdf')
   async relatorio(@Req() req: Request, @Res() res: Response, @Param('registroId') registroId: string) {
-    const r = await this.casos.relatorio.executar(usuarioAutenticado(req), registroId);
+    const r = await this.casos.relatorio.executar(usuarioAutenticado(req), registroId).catch(seIndisponivel);
     if (!r) throw new NotFoundException('Evidência não encontrada');
     res.setHeader('content-type', r.tipoConteudo);
     res.setHeader('content-disposition', `attachment; filename="${r.nomeArquivo}"`);
@@ -83,7 +101,7 @@ class EvidenciasControlador {
   /** REQ15 — download do pacote selado em .zip. */
   @Get(':registroId/pacote.zip')
   async pacote(@Req() req: Request, @Res() res: Response, @Param('registroId') registroId: string) {
-    const pacote = await this.casos.pacote.executar(usuarioAutenticado(req), registroId);
+    const pacote = await this.casos.pacote.executar(usuarioAutenticado(req), registroId).catch(seIndisponivel);
     if (!pacote) throw new NotFoundException('Evidência não encontrada');
     res.setHeader('content-type', 'application/zip');
     res.setHeader('content-disposition', `attachment; filename="${pacote.nomeArquivo}"`);

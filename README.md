@@ -45,6 +45,7 @@ git clone https://github.com/g-barreto00/veridit.git
 cd veridit
 docker compose up -d --build        # primeira vez: alguns minutos (baixa e constrói as imagens)
 ./scripts/criar-conta-demo.sh       # cria a conta demo@veridit.dev / Veridit2026, já confirmada
+./scripts/adicionar-creditos.sh 50  # opcional: +50 créditos de teste (lançamento AJUSTE) na conta demo
 ```
 
 Abra **http://localhost:5173** no **Chrome** e entre com `demo@veridit.dev` / `Veridit2026`.

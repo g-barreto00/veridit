@@ -2,6 +2,7 @@ import { createHmac, timingSafeEqual } from 'node:crypto';
 import { GetPublicKeyCommand, KMSClient, SignCommand } from '@aws-sdk/client-kms';
 import { GetObjectCommand, PutObjectCommand, S3Client } from '@aws-sdk/client-s3';
 import { jsonCanonico, type CapturaConcluida } from '@veridit/contratos';
+import { EvidenciaIndisponivel } from '../dominio/erros';
 import type { ArmazenamentoEvidencias, Assinador, VerificadorOrigem } from '../dominio/portas';
 
 const credenciais = {
@@ -45,8 +46,16 @@ export class ArmazenamentoS3 implements ArmazenamentoEvidencias {
   }
 
   private async ler(bucket: string, chave: string, versao?: string) {
-    const r = await this.s3.send(new GetObjectCommand({ Bucket: bucket, Key: chave, VersionId: versao }));
-    return Buffer.from(await r.Body!.transformToByteArray());
+    try {
+      const r = await this.s3.send(new GetObjectCommand({ Bucket: bucket, Key: chave, VersionId: versao }));
+      return Buffer.from(await r.Body!.transformToByteArray());
+    } catch (erro) {
+      const nome = (erro as { name?: string }).name;
+      if (nome === 'NoSuchKey' || nome === 'NoSuchVersion' || nome === 'NoSuchBucket' || nome === 'NotFound') {
+        throw new EvidenciaIndisponivel(chave);
+      }
+      throw erro;
+    }
   }
 }
 

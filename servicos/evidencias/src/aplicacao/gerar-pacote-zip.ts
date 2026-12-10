@@ -26,6 +26,10 @@ export class GerarPacoteZip {
     const e = await this.evidencias.buscar(registroId);
     if (!e || e.usuarioId !== usuarioId) return undefined;
 
+    // Confere antes de começar a enviar: depois dos cabeçalhos, uma falha só pode cortar o download.
+    const manifesto = e.prefixoWorm + 'manifesto.json';
+    await this.armazenamento.lerImutavel(manifesto, e.versoesWorm[manifesto]);
+
     const pasta = `veridit-${e.registroId}`;
     const entradas = Object.entries(e.versoesWorm)
       .filter(([chave]) => chave.startsWith(e.prefixoWorm))
